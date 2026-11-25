@@ -80,7 +80,7 @@ else
     disp(task3_structure.sweep_cancellation(c(1), cfg.cancellation_gaps));
 end
 
-%% Task 4 — LQR 상태 피드백 설계
+%% Task 4 — LQR 설계
 % rho에 따른 폐루프 극점, 출력 편차 에너지, 자극 에너지를 비교하고 rho를 선택함.
 % 함수 설명: help task4_lqr
 
@@ -118,7 +118,7 @@ r = task4_lqr.simulate_state_feedback(model, K, cfg.lqr_test);
 fprintf('[Task 4(d)] rho = %g | 가장 느린 극점 실수부 %.2f | peak |u| %.3f | E_u %.4f\n', ...
     choices.rho, max(real(p)), r.peak_u, r.E_u);
 
-%% Task 5 — 전차수 추정기 설계
+%% Task 5 — Full-state estimator 설계
 % 감쇠율 배수별 추정기를 설계하고 초기 오차 수렴과 측정 잡음의 영향을 비교함.
 % 함수 설명: help task5_estimator
 
@@ -149,7 +149,7 @@ assert(isfinite(choices.observer_factor), 'Task5:Choices', ...
     'my_design_choices.m의 TODO [Task 5(c)]를 채우십시오.');
 fprintf('[Task 5(c)] 선택한 감쇠율 배수 %g\n', choices.observer_factor);
 
-%% Task 6 — 출력 피드백 결합과 폐루프 검증
+%% Task 6 — 제어기와 추정기의 결합 및 폐루프 검증
 % 결합 시스템 극점과 네 가지 상황의 응답을 확인함.
 % 함수 설명: help task6_closed_loop
 

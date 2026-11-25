@@ -1,5 +1,5 @@
 classdef task2_identification
-    %TASK2_IDENTIFICATION Task 2 — 전달함수 모델 설계와 검증.
+    %TASK2_IDENTIFICATION Task 2 — 전달함수와 SSM 구성.
     %
     %   아래의 `% === TODO [Task 2(x)] ===` 블록을 모두 구현하고
     %   my_design_choices.m의 TODO [Task 2(b)], [Task 2(c)]를 채운 뒤 명령 창에서

@@ -33,7 +33,7 @@ cfg.event_onset = 2;
 cfg.event_offset = 5;
 
 % 성능 요구사항
-cfg.target_energy_ratio = 0.4;
+cfg.target_energy_ratio = 0.45;
 cfg.max_saturation_fraction = 0.05;
 cfg.recovery_band = 0.12;
 cfg.recovery_hold = 0.5;

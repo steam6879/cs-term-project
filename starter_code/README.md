@@ -7,10 +7,10 @@
 | `project_config.m` | 공통 상수, 설계 요구사항, Task 4–6 시험 조건 (**수정 금지**) |
 | `write_submission.m` | 제어기 제출 파일(`controller_submission.mat`) 저장 함수 (**수정 금지**) |
 | `my_design_choices.m` | 설계 결정: 후보 극점·영점·이득, 선택 차수, $\rho$ 후보와 선택값, 추정기 배수 |
-| `task2_identification.m` | Task 2 — 전달함수 추정과 상태공간 모델 구성 |
-| `task3_structure.m` | Task 3 — Controllability와 Observability 판정 |
-| `task4_lqr.m` | Task 4 — LQR 상태 피드백 이득 설계 |
-| `task5_estimator.m` | Task 5 — 전차수 추정기 설계 (Task 4 함수 사용) |
+| `task2_identification.m` | Task 2 — 전달함수와 SSM 구성 |
+| `task3_structure.m` | Task 3 — Controllability와 Observability (Task 2 함수 사용) |
+| `task4_lqr.m` | Task 4 — LQR 설계 (Task 2, 3 함수 사용) |
+| `task5_estimator.m` | Task 5 — Full-state estimator 설계 (Task 4 함수 사용) |
 | `task6_closed_loop.m` | Task 6 — 제어기와 추정기의 결합 및 폐루프 검증 (Task 4, 5 함수 사용) |
 | `task7_testbed.m` | Task 7 — 환자 이식 준비 (Task 2–5 함수 사용) |
 | `run_tasks_starter.m` | `task2~7`의 함수를 불러 검증 값을 출력하고 보고서용 그림을 그리는 절(section) 스크립트 (선택 사용) |

@@ -1,5 +1,5 @@
 classdef task4_lqr
-    %TASK4_LQR Task 4 — LQR로 상태 피드백 이득 설계.
+    %TASK4_LQR Task 4 — LQR 설계.
     %
     %   아래의 `% === TODO [Task 4(x)] ===` 블록을 모두 구현하고
     %   my_design_choices.m의 TODO [Task 4(a)], [Task 4(d)]를 채운 뒤 명령 창에서

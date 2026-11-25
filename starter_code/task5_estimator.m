@@ -1,5 +1,5 @@
 classdef task5_estimator
-    %TASK5_ESTIMATOR Task 5 — 전차수 추정기 설계.
+    %TASK5_ESTIMATOR Task 5 — Full-state estimator 설계.
     %
     %   아래의 `% === TODO [Task 5(x)] ===` 블록을 모두 구현하고
     %   my_design_choices.m의 TODO [Task 5(c)]를 채운 뒤 명령 창에서

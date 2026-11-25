@@ -1,5 +1,5 @@
 classdef task3_structure
-    %TASK3_STRUCTURE Task 3 — Controllability와 Observability 판정.
+    %TASK3_STRUCTURE Task 3 — Controllability와 Observability.
     %
     %   아래의 `% === TODO [Task 3(x)] ===` 블록을 모두 구현한 뒤 명령 창에서
     %

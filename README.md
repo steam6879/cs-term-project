@@ -221,7 +221,7 @@ $$
 | 측정 신호 $y_m$ | 단위 mV. 발작 전 평균을 제거하여 조용한 피질에서 0 mV 부근이며, 측정 잡음 $v$가 섞여 있음        |
 | 시간          | 데이터는 5 ms 간격으로 기록됨. 제어기는 연속시간(continuous-time)으로 설계함             |
 | 안정성         | 폐루프 극점, 즉 $\det[sI - (A - BK)] = 0$의 근이 모두 좌반면에 있음 (필수)          |
-| 출력 편차       | 발작 사건에서 $E_y$의 폐루프/개루프 비 0.4 이하                                  |
+| 출력 편차       | $E_y$의 폐루프/개루프 비 0.45 이하 (설계 단계에서는 (c)의 시험 외란 펄스로 확인) |
 | 포화          | 발작 사건 시작 후 기록 시점 중 자극 전류가 한계(40 mA)에 도달한 비율 5% 이하                |
 | 회복          | 발작 사건 종료 후 뇌파가 기저선 $\pm 0.12$ mV 안에 0.5 s 동안 머무름                 |
 
@@ -350,6 +350,6 @@ $$
 
 **사용할 수 있는 방법:** 기본 행렬 연산과 `eig`, `roots`, `det`, `rank`, `tf`, `zpk`, `ss`, `tf2ss`, `ss2tf`, `residue`, `pole`, `zero`, `tzero`, `dcgain`, `ctrb`, `obsv`, `bode`, `freqresp`, `margin`, `nyquist`, `rlocus`, `lsim`, `step`, `impulse`, `acker`, `place`, `lqr`, 그림 함수. 다음 방법은 이 과목의 범위를 벗어나므로 설계에 사용할 수 없음: `ssest`, `n4sid`, `tfest`, ARX/OE/PEM, Kalman/LQE/LQG, EKF/UKF, MPC, $H_\infty$ 제어, 적응·비선형 제어, 신경망, 상태 적분 확대(integral augmentation). 소스 코드를 검토하며, 이 방법으로 만든 설계는 이식 후 성능이 좋아도 점수를 받지 못함.
 
-**제어기 파일 형식:** `controller_submission.mat`에는 double 배열 `version, A, B, C, D, K, L, xhat0, rho, observer_poles, idA, idB, idC, idD`만 들어감. `idA`–`idD`는 Task 2에서 선택한 모델이고, `A`–`D`는 제어기 설계에 사용한 모델로 `idA`–`idD`와 같아야 함(입출력 특성이 같은 상태 좌표 변환은 허용). `A`–`D`의 전달함수가 `idA`–`idD`와 다르면 Task 3–6의 자동 점수를 받을 수 없음. 두 모델 모두 연속시간 [s], 6차 이하, 엄밀히 고유(`D = idD = 0`)해야 함. 이 파일의 수치는 자동으로 확인하며, 확인 과정에서 제출 코드를 실행하지 않음. 보고서와 코드는 담당교수가 검토함.
+**제어기 파일 형식:** `controller_submission.mat`에는 double 배열 `version, A, B, C, D, K, L, xhat0, rho, observer_poles, idA, idB, idC, idD`만 들어감. `idA`–`idD`는 Task 2에서 선택한 전달함수를 Task 3(a)에서 바꾼 SSM이고, `A`–`D`는 제어기 설계에 사용한 모델로 `idA`–`idD`와 같아야 함(입출력 특성이 같은 상태 좌표 변환은 허용). `A`–`D`의 전달함수가 `idA`–`idD`와 다르면 Task 3–7의 자동 점수를 받을 수 없음. 두 모델 모두 연속시간 [s], 6차 이하, 엄밀히 고유(`D = idD = 0`)해야 함. 이 파일의 수치는 자동으로 확인하며, 확인 과정에서 제출 코드를 실행하지 않음. 보고서와 코드는 담당교수가 검토함.
 
 **제출:** 모든 Task를 한 번에 제출함. 보고서(PDF), 완성한 `my_design_choices.m`과 `task2~7` 파일(스크립트를 사용했다면 `run_tasks_starter.m` 포함), `controller_submission.mat`, 그림 파일을 `StudentID_Name_CSD_TermProject.zip`으로 묶어 제출하라.
