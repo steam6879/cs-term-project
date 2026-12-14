@@ -30,7 +30,18 @@ classdef task2_identification
 
             % === TODO [Task 2(b)] ===
             % 힌트: `zpk`, `dcgain`, `tf`
-            error('TODO:Task2b', 'TODO [Task 2(b)]: build_candidate_tf()를 구현하십시오.');
+            poles = poles(:);
+            zrs = zrs(:);
+            assert(numel(zrs) < numel(poles), 'Task2:Proper', ...
+                '엄밀히 고유(strictly proper)하려면 영점 수 < 극점 수여야 함.');
+            % 1) 이득 1인 zpk로 모양(극점·영점)만 만든 뒤
+            G_unit = zpk(zrs, poles, 1);
+            % 2) G(0) = dc_gain이 되도록 이득 k를 조정: k = dc_gain / G_unit(0)
+            k = dc_gain / real(dcgain(G_unit));
+            G = tf(zpk(zrs, poles, k));
+            % 켤레 쌍만 넣었으므로 계수는 실수여야 함 (수치 잔여 허수부 제거)
+            [num, den] = tfdata(G, 'v');
+            G = tf(real(num), real(den));
         end
 
         function out = evaluate_frf(G, frf)
@@ -53,7 +64,13 @@ classdef task2_identification
 
             % === TODO [Task 2(c)] ===
             % 힌트: `freqresp`, `squeeze`
-            error('TODO:Task2c', 'TODO [Task 2(c)]: evaluate_frf()를 구현하십시오.');
+            w = frf.w_rad_s(:);
+            H_model = squeeze(freqresp(G, w));                 % 모델 복소 주파수응답
+            H_meas = frf.mag_ratio(:) .* exp(1j*deg2rad(frf.phase_deg(:)));  % 측정 복소 FRF
+            sz = size(frf.w_rad_s);
+            out.mag_ratio = reshape(abs(H_model), sz);
+            out.phase_deg = reshape(unwrap(angle(H_model)) * 180/pi, sz);
+            out.rel_error = norm(H_model(:) - H_meas) / norm(H_meas);
         end
 
         function out = validate_time(G, rec)
@@ -74,7 +91,12 @@ classdef task2_identification
 
             % === TODO [Task 2(d)] ===
             % 힌트: `lsim`
-            error('TODO:Task2d', 'TODO [Task 2(d)]: validate_time()를 구현하십시오.');
+            t = rec.t(:);
+            u = rec.u(:);
+            y = rec.y(:);
+            y_pred = lsim(G, u, t);                             % 초기 조건 0
+            out.y_pred = reshape(y_pred, size(rec.t));
+            out.fit_percent = 100 * (1 - norm(y - y_pred) / norm(y - mean(y)));
         end
 
         function [G_sel, Gs] = candidate_tfs(choices)
