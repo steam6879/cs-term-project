@@ -9,3 +9,6 @@ controller_submission.mat
 # OS
 .DS_Store
 Thumbs.db
+
+# 그림 (run_tasks_starter.m 보고서용 그림 절에서 재생성)
+starter_code/figures/

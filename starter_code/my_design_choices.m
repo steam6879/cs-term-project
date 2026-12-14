@@ -17,14 +17,22 @@ function d = my_design_choices()
 
 % === TODO [Task 2(b)] ===
 % 힌트: 복소 극점은 켤레 쌍을 모두 넣음. 영점이 없으면 [].
+% 복소 극점 쌍은 natural frequency wn [rad/s]와 damping ratio zeta로 지정함:
+%   s = -zeta*wn +/- j*wn*sqrt(1 - zeta^2)   (local function cpair 참고)
+% 저주파 이득: 0.5-3 Hz 구간 진폭비 평탄부 -28.3 dB -> g = 10^(-28.3/20) = 0.0385 mV/mA
+g = 0.0385;
+p2 = cpair(80, 0.95);                    % 첫 꺾임 (약 13 Hz, 공진 peak 없음 -> 큰 zeta)
+p4 = [p2; cpair(300, 0.70)];             % 더 높은 주파수의 꺾임을 복소 극점 쌍으로 추가
+p6 = [cpair(33, 0.77); cpair(120, 0.70); -500; -800];
+z6 = [-47; -100; -100];                  % 완만한 진폭 기울기와 위상을 맞추는 실수 영점
 d.candidates = struct( ...
     'name',    {'2-state', '4-state', '6-state'}, ...
-    'poles',   {[], [], []}, ...
-    'zeros',   {[], [], []}, ...
-    'dc_gain', {NaN, NaN, NaN});
+    'poles',   {p2, p4, p6}, ...
+    'zeros',   {[], [], z6}, ...
+    'dc_gain', {g, g, g});
 
 % === TODO [Task 2(c)] ===
-d.selected_order = NaN;
+d.selected_order = 6;
 
 % === TODO [Task 4(a)] ===
 d.rho_grid = [];
@@ -34,4 +42,10 @@ d.rho = NaN;
 
 % === TODO [Task 5(c)] ===
 d.observer_factor = NaN;
+end
+
+function p = cpair(wn, zeta)
+%CPAIR natural frequency wn와 damping ratio zeta로 복소 켤레 극점 쌍(열벡터)을 만듦.
+wd = wn*sqrt(1 - zeta^2);
+p = [-zeta*wn + 1j*wd; -zeta*wn - 1j*wd];
 end

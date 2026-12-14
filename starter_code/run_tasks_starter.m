@@ -209,3 +209,47 @@ fprintf('==========================================================\n');
 %   측정 FRF와 후보 모델의 Bode 선도, 검증 기록과 lsim 예측,
 %   rho별 극점 이동과 출력–자극 트레이드오프, 추정기 배수별 오차·잡음 비교,
 %   근접 상쇄 시험(modal·전치 SSM)의 이득·det 그래프, 상황별 y(t)·u(t).
+
+%% 보고서용 그림 — Task 2(a)~(d)
+cfg = project_config();
+choices = my_design_choices();
+frf = load(fullfile(cfg.data_dir, 'id_frf.mat'));
+rec_val = load(fullfile(cfg.data_dir, 'validation_time.mat'));
+[G_sel, Gs] = task2_identification.candidate_tfs(choices);
+fig_dir = fullfile(fileparts(which('project_config')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+
+% Task 2(a): 측정 FRF Bode plot
+figure('Name', 'Task 2(a) measured FRF');
+subplot(2,1,1); semilogx(frf.w_rad_s, 20*log10(frf.mag_ratio), 'ko-', 'MarkerFaceColor', 'k');
+grid on; ylabel('Magnitude [dB]'); title('Measured frequency response (id\_frf.mat)');
+subplot(2,1,2); semilogx(frf.w_rad_s, frf.phase_deg, 'ko-', 'MarkerFaceColor', 'k');
+grid on; ylabel('Phase [deg]'); xlabel('\omega [rad/s]');
+print(gcf, fullfile(fig_dir, 'task2a_bode_measured.png'), '-dpng', '-r150');
+
+% Task 2(b),(c): 후보 모델과 측정 FRF 비교 (측정 대역 밖까지 연장)
+w_fine = logspace(log10(2), log10(1000), 400).';
+styles = {'b--', 'g-.', 'r-'};
+figure('Name', 'Task 2(c) candidate comparison');
+for k = 1:numel(Gs)
+    Hk = squeeze(freqresp(Gs{k}, w_fine));
+    ek = task2_identification.evaluate_frf(Gs{k}, frf);
+    lbl = sprintf('%s (e = %.4f)', choices.candidates(k).name, ek.rel_error);
+    subplot(2,1,1); semilogx(w_fine, 20*log10(abs(Hk)), styles{k}, 'LineWidth', 1.2, 'DisplayName', lbl); hold on;
+    subplot(2,1,2); semilogx(w_fine, unwrap(angle(Hk))*180/pi, styles{k}, 'LineWidth', 1.2, 'DisplayName', lbl); hold on;
+end
+subplot(2,1,1); semilogx(frf.w_rad_s, 20*log10(frf.mag_ratio), 'ko', 'MarkerFaceColor', 'k', 'DisplayName', 'measured');
+grid on; ylabel('Magnitude [dB]'); legend('Location', 'southwest'); title('Candidate models vs. measured FRF');
+subplot(2,1,2); semilogx(frf.w_rad_s, frf.phase_deg, 'ko', 'MarkerFaceColor', 'k', 'DisplayName', 'measured');
+grid on; ylabel('Phase [deg]'); xlabel('\omega [rad/s]'); ylim([-270 10]);
+print(gcf, fullfile(fig_dir, 'task2c_bode_candidates.png'), '-dpng', '-r150');
+
+% Task 2(d): validation_time 기록과 선택 모델의 lsim 예측
+fv = task2_identification.validate_time(G_sel, rec_val);
+figure('Name', 'Task 2(d) time-domain validation');
+subplot(2,1,1); plot(rec_val.t, rec_val.u, 'k'); grid on; ylabel('u [mA]');
+title(sprintf('Validation (%d-state model): fit = %.2f %%', choices.selected_order, fv.fit_percent));
+subplot(2,1,2); plot(rec_val.t, rec_val.y, 'Color', [0.6 0.6 0.6]); hold on;
+plot(rec_val.t, fv.y_pred, 'r', 'LineWidth', 1.2); grid on;
+ylabel('y [mV]'); xlabel('t [s]'); legend('measured', 'model (lsim)', 'Location', 'southwest');
+print(gcf, fullfile(fig_dir, 'task2d_validation.png'), '-dpng', '-r150');
