@@ -253,3 +253,44 @@ subplot(2,1,2); plot(rec_val.t, rec_val.y, 'Color', [0.6 0.6 0.6]); hold on;
 plot(rec_val.t, fv.y_pred, 'r', 'LineWidth', 1.2); grid on;
 ylabel('y [mV]'); xlabel('t [s]'); legend('measured', 'model (lsim)', 'Location', 'southwest');
 print(gcf, fullfile(fig_dir, 'task2d_validation.png'), '-dpng', '-r150');
+
+%% 보고서용 그림 — Task 3(b), 3(d)
+cfg = project_config();
+choices = my_design_choices();
+model = task3_structure.realize_state_space(task2_identification.candidate_tfs(choices));
+modes = task3_structure.compute_modes(model);
+fig_dir = fullfile(fileparts(which('project_config')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+
+% Task 3(b): 개루프 극점·영점 지도 (전체 + 원점 부근 확대)
+figure('Name', 'Task 3(b) pole-zero map');
+for k = 1:2
+    subplot(1,2,k);
+    plot(real(modes.poles), imag(modes.poles), 'bx', 'MarkerSize', 10, 'LineWidth', 1.5); hold on;
+    plot(real(modes.zeros), imag(modes.zeros), 'ro', 'MarkerSize', 8, 'LineWidth', 1.5);
+    plot(real(modes.nearest), imag(modes.nearest), 'k:', 'LineWidth', 1);
+    grid on; xlabel('Re(s) [rad/s]'); ylabel('Im(s) [rad/s]');
+    if k == 1
+        xlim([-850 50]); ylim([-150 150]); title('Open-loop poles (x) and zeros (o)');
+        legend('poles', 'zeros', 'Location', 'northwest');
+    else
+        xlim([-60 5]); ylim([-30 30]);
+        title(sprintf('Zoom: nearest pair, gap = %.3f', modes.min_gap));
+    end
+    plot([0 0], ylim, 'k-');
+end
+print(gcf, fullfile(fig_dir, 'task3b_pzmap.png'), '-dpng', '-r150');
+
+% Task 3(d): 근접 상쇄 시험 — ||K||, ||L||, |det C|, |det O| vs. gap (modal vs. 전치 SSM)
+c = choices.candidates(arrayfun(@(x) numel(x.poles), choices.candidates) == choices.selected_order);
+S = task3_structure.sweep_cancellation(c(1), cfg.cancellation_gaps);
+figure('Name', 'Task 3(d) near pole-zero cancellation');
+subplot(2,2,1); loglog(S.gap, S.K_norm, 'bo-', S.gap, S.K_norm_T, 'rs--'); grid on;
+set(gca, 'XDir', 'reverse'); ylabel('||K||'); title('State-feedback gain'); legend('modal (A,B,C)', 'transpose (A'',C'',B'')');
+subplot(2,2,2); loglog(S.gap, S.L_norm, 'bo-', S.gap, S.L_norm_T, 'rs--'); grid on;
+set(gca, 'XDir', 'reverse'); ylabel('||L||'); title('Estimator gain');
+subplot(2,2,3); loglog(S.gap, abs(S.det_ctrb), 'bo-', S.gap, abs(S.det_ctrb_T), 'rs--'); grid on;
+set(gca, 'XDir', 'reverse'); ylabel('|det C|'); xlabel('relative gap |p - z|/|p|'); title('Controllability');
+subplot(2,2,4); loglog(S.gap, abs(S.det_obsv), 'bo-', S.gap, abs(S.det_obsv_T), 'rs--'); grid on;
+set(gca, 'XDir', 'reverse'); ylabel('|det O|'); xlabel('relative gap |p - z|/|p|'); title('Observability');
+print(gcf, fullfile(fig_dir, 'task3d_cancellation_sweep.png'), '-dpng', '-r150');

@@ -30,7 +30,42 @@ classdef task3_structure
                 'my_design_choices.m의 TODO [Task 2(c)]를 채우십시오.');
             % === TODO [Task 3(a)] ===
             % 힌트: `tfdata`, `residue`, `blkdiag`
-            error('TODO:Task3a', 'TODO [Task 3(a)]: realize_state_space()를 구현하십시오.');
+            [num, den] = tfdata(G, 'v');
+            [r, p, k] = residue(num, den);        % G(s) = sum r_j/(s - p_j) + k
+            assert(isempty(k) || all(abs(k) < 1e-12), 'Task3:Proper', ...
+                'G는 엄밀히 고유(strictly proper)해야 함 (direct term k = 0).');
+            tol = 1e-8;
+            is_real = abs(imag(p)) <= tol * abs(p);
+            % 실수 극점과 허수부가 양수인 복소 극점(켤레 쌍의 대표)만 골라 |p| 오름차순으로 배치
+            idx = find(is_real | imag(p) > 0);
+            [~, order_] = sort(abs(p(idx)));
+            idx = idx(order_);
+            A = []; B = []; C = [];
+            for j = idx.'
+                if is_real(j)
+                    % 실수 극점: 1x1 블록, r/(s - p) = C (s - A)^(-1) B with B = 1, C = r
+                    A = blkdiag(A, real(p(j)));
+                    B = [B; 1];
+                    C = [C, real(r(j))];
+                else
+                    % 복소 켤레 쌍 sigma +/- j*omega, 유수 r = a + j*b:
+                    %   r/(s-p) + conj(r)/(s-conj(p)) = (2a(s - sigma) - 2b*omega) / ((s-sigma)^2 + omega^2)
+                    % 블록 [sigma -omega; omega sigma], B = [1; 0]이면
+                    %   C (sI - A)^(-1) B = (c1 (s - sigma) + c2 omega) / ((s-sigma)^2 + omega^2)
+                    % 이므로 c1 = 2a, c2 = -2b.
+                    sigma = real(p(j)); omega = imag(p(j));
+                    a = real(r(j)); b = imag(r(j));
+                    A = blkdiag(A, [sigma, -omega; omega, sigma]);
+                    B = [B; 1; 0];
+                    C = [C, 2*a, -2*b];
+                end
+            end
+            assert(size(A, 1) == numel(p), 'Task3:Realize', ...
+                '극점 분류 실패 (중복 극점 또는 켤레 쌍 불일치).');
+            model.A = A;
+            model.B = B;
+            model.C = C;
+            model.D = 0;
         end
 
         function out = compute_modes(model)
@@ -53,7 +88,29 @@ classdef task3_structure
 
             % === TODO [Task 3(b)] ===
             % 힌트: `eig`, `tzero`
-            error('TODO:Task3b', 'TODO [Task 3(b)]: compute_modes()를 구현하십시오.');
+            A = model.A; B = model.B; C = model.C; D = model.D;
+            n = size(A, 1);
+            % 극점: det(sI - A) = 0
+            out.poles = eig(A);
+            % 영점: det([sI - A, -B; C, D]) = det(s*E - M) = 0 의 generalized eigenvalue
+            %   E = blkdiag(I, 0),  M = [A, B; -C, -D]
+            E = blkdiag(eye(n), 0);
+            M = [A, B; -C, -D];
+            zr = eig(M, E);
+            zr = zr(isfinite(zr) & abs(zr) < 1e8 * max(1, max(abs(out.poles))));
+            [~, ord] = sort(abs(zr));
+            out.zeros = reshape(zr(ord), [], 1);
+            if isempty(out.zeros)
+                out.zeros = zeros(0, 1);
+                out.nearest = [NaN, NaN];
+                out.min_gap = Inf;
+                return
+            end
+            % 서로 가장 가까운 극점-영점 쌍 (상대 간격 |p - z|/|p|)
+            gap = abs(out.poles - out.zeros.') ./ abs(out.poles);   % (n x m)
+            [out.min_gap, k] = min(gap(:));
+            [ip, iz] = ind2sub(size(gap), k);
+            out.nearest = [out.poles(ip), out.zeros(iz)];
         end
 
         function out = compute_ctrb_obsv(model)
@@ -75,7 +132,11 @@ classdef task3_structure
 
             % === TODO [Task 3(c)] ===
             % 힌트: `ctrb`, `obsv`, `det`
-            error('TODO:Task3c', 'TODO [Task 3(c)]: compute_ctrb_obsv()를 구현하십시오.');
+            out.n = size(model.A, 1);
+            out.Wc = ctrb(model.A, model.B);      % [B, AB, ..., A^(n-1) B]
+            out.Wo = obsv(model.A, model.C);      % [C; CA; ...; C A^(n-1)]
+            out.det_ctrb = det(out.Wc);
+            out.det_obsv = det(out.Wo);
         end
 
         function summary = sweep_cancellation(candidate, gaps)
@@ -108,7 +169,52 @@ classdef task3_structure
 
             % === TODO [Task 3(d)] ===
             % 힌트: `place`, L = place(A', C', p)'
-            error('TODO:Task3d', 'TODO [Task 3(d)]: sweep_cancellation()를 구현하십시오.');
+            P = candidate.poles(:);
+            Z = candidate.zeros(:);
+            assert(~isempty(Z), 'Task3:NoZero', 'candidate에 영점이 있어야 함.');
+            % 극점과 가장 가까운 영점 z0와 그 극점 p0, 원래 상대 간격 gap0
+            G0 = abs(P - Z.') ./ abs(P);
+            [gap0, k] = min(G0(:));
+            [ip, iz] = ind2sub(size(G0), k);
+            p0 = P(ip); z0 = Z(iz);
+            assert(abs(imag(p0)) < 1e-9 * abs(p0), 'Task3:ComplexPair', ...
+                '가장 가까운 극점이 복소수이면 실수 영점 하나만 옮길 수 없음.');
+            p0 = real(p0);
+
+            gaps = gaps(:);
+            ng = numel(gaps);
+            zero_ = zeros(ng, 1);
+            K_norm = zeros(ng, 1); L_norm = K_norm; det_ctrb = K_norm; det_obsv = K_norm;
+            K_norm_T = K_norm; L_norm_T = K_norm; det_ctrb_T = K_norm; det_obsv_T = K_norm;
+            for i = 1:ng
+                % 1) 영점 하나만 극점 쪽으로 옮겨 modal form SSM과 전치 SSM 구성
+                Zi = Z;
+                Zi(iz) = p0 + (z0 - p0) * gaps(i) / gap0;
+                zero_(i) = Zi(iz);
+                Gi = task2_identification.build_candidate_tf(P, Zi, candidate.dc_gain);
+                m = task3_structure.realize_state_space(Gi);
+                mT = struct('A', m.A.', 'B', m.C.', 'C', m.B.', 'D', m.D);
+                % 2) 목표 극점: 개루프 극점의 실수부만 1.2배
+                pol = eig(m.A);
+                target = 1.2 * real(pol) + 1j * imag(pol);
+                % 3) 두 SSM에서 det[sI-(A-BK)] = 0, det[sI-(A-LC)] = 0의 근이 target이 되도록 K, L 계산
+                res = zeros(2, 4);
+                models = {m, mT};
+                for q = 1:2
+                    mm = models{q};
+                    Kc = place(mm.A, mm.B, target);
+                    Lc = place(mm.A.', mm.C.', target).';
+                    r_ = task3_structure.compute_ctrb_obsv(mm);
+                    res(q, :) = [norm(Kc), norm(Lc), r_.det_ctrb, r_.det_obsv];
+                end
+                K_norm(i) = res(1,1); L_norm(i) = res(1,2); det_ctrb(i) = res(1,3); det_obsv(i) = res(1,4);
+                K_norm_T(i) = res(2,1); L_norm_T(i) = res(2,2); det_ctrb_T(i) = res(2,3); det_obsv_T(i) = res(2,4);
+            end
+            gap = gaps;
+            zero = zero_;
+            summary = table(gap, zero, K_norm, L_norm, det_ctrb, det_obsv, ...
+                K_norm_T, L_norm_T, det_ctrb_T, det_obsv_T);
+
         end
 
         function main()
