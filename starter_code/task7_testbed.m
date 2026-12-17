@@ -41,7 +41,98 @@ classdef task7_testbed
 
             % === TODO [Task 7] ===
             % 힌트: `lqr`, `eig`, `freqresp`, `isfinite`
-            error('TODO:Task7', 'TODO [Task 7]: check_submission()를 구현하십시오.');
+            messages = {};
+            names = {'model', 'identified'};
+            mods = {model, identified};
+            n = size(model.A, 1);
+
+            % 1) 두 모델: 1~6차 SISO, D = 0, 유한한 실수
+            shape_ok = true;
+            for q = 1:2
+                M = mods{q};
+                nq = size(M.A, 1);
+                if ~(nq >= 1 && nq <= 6 && isequal(size(M.A), [nq nq]) && isequal(size(M.B), [nq 1]) ...
+                        && isequal(size(M.C), [1 nq]) && isequal(size(M.D), [1 1]))
+                    messages{end+1} = sprintf('%s: 1~6차 SISO 크기(A n×n, B n×1, C 1×n, D 1×1)가 아님.', names{q});
+                    shape_ok = false;
+                end
+                vals = [M.A(:); M.B(:); M.C(:); M.D(:)];
+                if ~(isreal(vals) && all(isfinite(vals)))
+                    messages{end+1} = sprintf('%s: 유한한 실수가 아닌 값이 있음.', names{q});
+                    shape_ok = false;
+                end
+                if any(M.D(:) ~= 0)
+                    messages{end+1} = sprintf('%s: D = 0 (엄밀히 고유)이 아님.', names{q});
+                end
+            end
+            if ~isequal(size(identified.A, 1), n)
+                messages{end+1} = 'model과 identified의 차수가 다름.';
+                shape_ok = false;
+            end
+
+            % 2) K, L, observer_poles 크기와 값, rho > 0
+            if ~isequal(size(K), [1 n]) || ~isreal(K) || ~all(isfinite(K))
+                messages{end+1} = 'K가 1×n 유한 실수 행벡터가 아님.';
+                shape_ok = false;
+            end
+            if ~isequal(size(L), [n 1]) || ~isreal(L) || ~all(isfinite(L))
+                messages{end+1} = 'L이 n×1 유한 실수 열벡터가 아님.';
+                shape_ok = false;
+            end
+            if numel(observer_poles) ~= n || ~all(isfinite(observer_poles(:)))
+                messages{end+1} = 'observer_poles가 유한한 n개 극점이 아님.';
+                shape_ok = false;
+            end
+            if ~(isscalar(rho) && isreal(rho) && isfinite(rho) && rho > 0)
+                messages{end+1} = 'rho > 0인 유한한 스칼라가 아님.';
+                shape_ok = false;
+            end
+            if ~shape_ok
+                ok = false;
+                return
+            end
+            A = model.A; B = model.B; C = model.C;
+
+            % 3) 두 모델의 전달함수 일치 (id_frf.mat 주파수에서 상대오차 < 1e-6)
+            cfg = project_config();
+            frf = load(fullfile(cfg.data_dir, 'id_frf.mat'));
+            w = frf.w_rad_s(:);
+            H_m = squeeze(freqresp(ss(A, B, C, model.D), w));
+            H_i = squeeze(freqresp(ss(identified.A, identified.B, identified.C, identified.D), w));
+            tf_err = norm(H_m - H_i) / norm(H_i);
+            if ~(tf_err < 1e-6)
+                messages{end+1} = sprintf('model과 identified의 전달함수가 다름 (상대오차 %.2e).', tf_err);
+            end
+
+            % 4) K가 Q = rho*C'*C, R = 1의 LQR 해와 일치 (상대오차 <= 1e-5)
+            K_ref = lqr(A, B, rho * (C.' * C), 1);
+            k_err = norm(K - K_ref) / norm(K_ref);
+            if ~(k_err <= 1e-5)
+                messages{end+1} = sprintf('K가 LQR 해와 다름 (상대오차 %.2e).', k_err);
+            end
+
+            % 5) eig(A - L C)가 observer_poles와 일치 (극점별 상대오차 <= 1e-5)
+            pe = observer_poles(:);
+            ach = eig(A - L*C);
+            rel = zeros(n, 1);
+            for i = 1:n
+                [dmin, j] = min(abs(ach - pe(i)));
+                rel(i) = dmin / max(1, abs(pe(i)));
+                ach(j) = Inf;
+            end
+            if ~(max(rel) <= 1e-5)
+                messages{end+1} = sprintf('eig(A - L C)가 observer_poles와 다름 (최대 상대오차 %.2e).', max(rel));
+            end
+
+            % 6) 제어기·추정기 극점 모두 좌반면
+            if ~all(real(eig(A - B*K)) < 0)
+                messages{end+1} = 'eig(A - B K)에 좌반면 밖 극점이 있음.';
+            end
+            if ~all(real(eig(A - L*C)) < 0)
+                messages{end+1} = 'eig(A - L C)에 좌반면 밖 극점이 있음.';
+            end
+
+            ok = isempty(messages);
         end
 
         function main()
