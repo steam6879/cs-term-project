@@ -12,3 +12,8 @@ Thumbs.db
 
 # 그림 (run_tasks_starter.m 보고서용 그림 절에서 재생성)
 starter_code/figures/
+
+# 보고서 PDF 변환 도구
+report/tools/node_modules/
+report/tools/package-lock.json
+report/tools/*.html
