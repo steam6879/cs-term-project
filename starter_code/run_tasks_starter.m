@@ -417,3 +417,63 @@ title('Estimation error: convergence and noise sensitivity'); ylim([1e-6 10]);
 subplot(3,1,2); grid on; ylabel('error norm (with noise)');
 subplot(3,1,3); grid on; ylabel('K*xerr from noise [mA]'); xlabel('t [s]');
 print(gcf, fullfile(fig_dir, 'task5c_estimation_error.png'), '-dpng', '-r150');
+
+%% 보고서용 그림 — Task 6(a), 6(b)
+cfg = project_config();
+choices = my_design_choices();
+model = task3_structure.realize_state_space(task2_identification.candidate_tfs(choices));
+[K, pc] = task4_lqr.design_lqr(model, choices.rho);
+est = task5_estimator.design_estimator(model, task5_estimator.scale_observer_poles(pc, choices.observer_factor));
+L = est.L;
+n = size(model.A, 1);
+fig_dir = fullfile(fileparts(which('project_config')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+
+% Task 6(a): 결합 시스템 극점과 제어기·추정기 극점의 합집합
+aug = task6_closed_loop.build_augmented_matrix(model, K, L);
+figure('Name', 'Task 6(a) augmented poles');
+plot(real(aug.poles), imag(aug.poles), 'ko', 'MarkerSize', 10, 'LineWidth', 1.2); hold on;
+plot(real(eig(model.A - model.B*K)), imag(eig(model.A - model.B*K)), 'bx', 'MarkerSize', 9, 'LineWidth', 1.5);
+plot(real(eig(model.A - L*model.C)), imag(eig(model.A - L*model.C)), 'r+', 'MarkerSize', 9, 'LineWidth', 1.5);
+grid on; xlabel('Re(s) [rad/s]'); ylabel('Im(s) [rad/s]');
+legend('eig(A_{aug})', 'eig(A - BK)', 'eig(A - LC)', 'Location', 'northwest');
+title(sprintf('Separation principle: match error %.1e', aug.match_error));
+print(gcf, fullfile(fig_dir, 'task6a_augmented_poles.png'), '-dpng', '-r150');
+
+% Task 6(b): 네 가지 상황 (개루프 K = 0과 비교), 요구사항 지표 출력
+figure('Name', 'Task 6(b) closed-loop scenarios', 'Position', [100 100 1100 800]);
+scs = cfg.closed_loop.scenarios;
+for k = 1:numel(scs)
+    sc = scs(k);
+    r = task6_closed_loop.simulate_output_feedback(model, K, L, sc, cfg);
+    ol = task6_closed_loop.simulate_output_feedback(model, zeros(1, n), zeros(n, 1), sc, cfg);
+    % 회복: 외란 종료(또는 시작) 후 |y| <= recovery_band를 recovery_hold 동안 유지하기 시작한 시각
+    t_ref = max(sc.offset, 0);
+    inb = abs(r.y) <= cfg.recovery_band;
+    nh = round(cfg.recovery_hold / cfg.sample_time);
+    t_rec = Inf;
+    for i = find(r.t >= t_ref).'
+        if i + nh <= numel(r.t) && all(inb(i:i+nh)), t_rec = r.t(i) - t_ref; break; end
+    end
+    if ol.E_y > 1e-12
+        ratio_str = sprintf('%.3f', r.E_y / ol.E_y);
+    else
+        ratio_str = 'n/a (OL E_y = 0)';    % 잡음만 있는 상황: 개루프 출력이 0
+    end
+    fprintf('[Task 6(b)] %-12s E_y/E_y(OL) %s | E_y %.3g | peak|u| %5.2f | 포화 비율 %.3f | 회복 %.3f s\n', ...
+        sc.name, ratio_str, r.E_y, r.peak_u, r.sat_fraction, t_rec);
+    subplot(numel(scs), 3, 3*k-2);
+    plot(ol.t, ol.y, 'Color', [0.6 0.6 0.6]); hold on; plot(r.t, r.y, 'b', 'LineWidth', 1.1);
+    grid on; ylabel(sprintf('%s\ny [mV]', sc.name));
+    if k == 1, title('output y (gray: open loop)'); end
+    subplot(numel(scs), 3, 3*k-1);
+    plot(r.t, r.u_req, 'Color', [1 0.6 0.6]); hold on; plot(r.t, r.u, 'r', 'LineWidth', 1.1);
+    plot(r.t([1 end]), cfg.u_max*[1 1], 'k:', r.t([1 end]), -cfg.u_max*[1 1], 'k:');
+    grid on; ylabel('u [mA]');
+    if k == 1, title('u_{req} (light) and u_{actual}'); end
+    subplot(numel(scs), 3, 3*k);
+    semilogy(r.t, max(r.est_error, 1e-12), 'k', 'LineWidth', 1.1); grid on; ylabel('||x - x_{hat}||');
+    if k == 1, title('estimation error'); end
+end
+for k = numel(scs)*3-2:numel(scs)*3, subplot(numel(scs), 3, k); xlabel('t [s]'); end
+print(gcf, fullfile(fig_dir, 'task6b_scenarios.png'), '-dpng', '-r150');

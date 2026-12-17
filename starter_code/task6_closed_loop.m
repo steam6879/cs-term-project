@@ -33,7 +33,21 @@ classdef task6_closed_loop
 
             % === TODO [Task 6(a)] ===
             % 힌트: `zeros`, `eig`
-            error('TODO:Task6a', 'TODO [Task 6(a)]: build_augmented_matrix()를 구현하십시오.');
+            A = model.A; B = model.B; C = model.C;
+            n = size(A, 1);
+            % (x, x~) 좌표: dx/dt = (A - BK) x + BK x~,  dx~/dt = (A - LC) x~
+            out.A_aug = [A - B*K, B*K; zeros(n), A - L*C];
+            out.poles = eig(out.A_aug);
+            out.union_poles = [eig(A - B*K); eig(A - L*C)];
+            % 일대일 짝짓기: union 극점마다 아직 쓰지 않은 가장 가까운 A_aug 극점
+            rem_ = out.poles;
+            dist = zeros(2*n, 1);
+            for i = 1:2*n
+                [dist(i), j] = min(abs(rem_ - out.union_poles(i)));
+                rem_(j) = Inf;
+            end
+            out.match_error = max(dist);
+            out.stable = all(real(out.poles) < 0);
         end
 
         function out = simulate_output_feedback(model, K, L, scenario, cfg)
@@ -76,7 +90,58 @@ classdef task6_closed_loop
 
             % === TODO [Task 6(b)] ===
             % 힌트: 상태 [x; x^]를 한 벡터로 묶어 RK4를 직접 구현함.
-            error('TODO:Task6b', 'TODO [Task 6(b)]: simulate_output_feedback()를 구현하십시오.');
+            A = model.A; B = model.B; C = model.C;
+            n = size(A, 1);
+            dt = cfg.closed_loop.dt;
+            Ts = cfg.sample_time;
+            u_max = cfg.u_max;
+            nsub = round(Ts / dt);                 % 기록 간격당 적분 단계 수
+            t = (0:Ts:scenario.duration).';
+            nrec = numel(t);
+
+            stream = RandStream('mt19937ar', 'Seed', scenario.seed);
+            v = scenario.noise_std * randn(stream, nrec, 1);      % 기록 간격마다 갱신, 사이에서는 유지
+
+            dist = @(tt) scenario.amplitude * double(tt >= scenario.onset && tt < scenario.offset);
+            sat = @(uu) min(max(uu, -u_max), u_max);
+            % 결합 상태 z = [x; x^]
+            %   dx/dt  = A x  + B (u_actual + d)
+            %   dx^/dt = A x^ + B u_actual + L (y + v - C x^)
+            f = @(tt, z, vk) [ ...
+                A*z(1:n) + B*(sat(-K*z(n+1:end)) + dist(tt)); ...
+                A*z(n+1:end) + B*sat(-K*z(n+1:end)) + L*(C*z(1:n) + vk - C*z(n+1:end))];
+
+            z = [scenario.initial_state * ones(n, 1); zeros(n, 1)];
+            y = zeros(nrec, 1); y_m = y; u_req = y; u = y; est_error = y;
+            for k = 1:nrec
+                % 기록 시점 값
+                x = z(1:n); xh = z(n+1:end);
+                y(k) = C*x;
+                y_m(k) = y(k) + v(k);
+                u_req(k) = -K*xh;
+                u(k) = sat(u_req(k));
+                est_error(k) = norm(x - xh);
+                if k == nrec, break; end
+                % 다음 기록 시점까지 RK4 (잡음 v(k)는 구간 동안 유지)
+                for i = 1:nsub
+                    tt = t(k) + (i-1)*dt;
+                    k1 = f(tt,          z,              v(k));
+                    k2 = f(tt + dt/2,   z + dt/2*k1,    v(k));
+                    k3 = f(tt + dt/2,   z + dt/2*k2,    v(k));
+                    k4 = f(tt + dt,     z + dt*k3,      v(k));
+                    z = z + dt/6*(k1 + 2*k2 + 2*k3 + k4);
+                end
+            end
+            out.t = t;
+            out.y = y;
+            out.y_m = y_m;
+            out.u_req = u_req;
+            out.u = u;
+            out.est_error = est_error;
+            out.E_y = trapz(t, y.^2);
+            out.E_u = trapz(t, u.^2);
+            out.peak_u = max(abs(u));
+            out.sat_fraction = mean(abs(u_req) >= u_max);
         end
 
         function main()
