@@ -1,11 +1,8 @@
 # 뇌전증 발작 억제를 위한 폐루프 신경조절 제어기 설계
 
-**EEC3610 제어시스템설계 텀 프로젝트 보고서**
-학번 / 이름: 12221521 / 임정빈
-
-> 모든 수치와 그림은 제출한 `my_design_choices.m`, `task2~7` 파일과 `run_tasks_starter.m`을
-> MATLAB R2025b에서 실행해 얻은 값이다. 그림은 `run_tasks_starter.m`의 "보고서용 그림" 절에서
-> `starter_code/figures/`에 저장된다.
+**EEC3610 제어시스템설계 텀 프로젝트 보고서**<br>
+학번 : 12221521<br>
+이름 : 임정빈
 
 ---
 
@@ -28,23 +25,23 @@
 
 | 기호 | 의미 | 단위 |
 |---|---|---|
-| $u(t)$ | **Control input(제어 입력)**. 신경자극기가 시상(thalamus)의 DBS 전극에 흘리는 자극 전류이다. 제어기가 계산하며, 안전상 $\lvert u\rvert \le 40$ mA로 제한된다 | mA |
-| $w(t)$ | **Disturbance(외란)**. 발작을 일으키는 구심성(afferent) 입력이다. 측정할 수도 예측할 수도 없으며 $B_w w$로 신경 상태에 들어온다 | — |
-| $x(t)$ | **State(상태)**. 발작시작영역(seizure-onset zone) 뇌 조직 내부의 신경 상태(neural population activity)이다. 직접 측정할 수 없어 estimator로 추정해야 한다. 본 설계에서는 식별한 6차 모델의 modal coordinate이다 | — |
-| $y(t) = Cx$ | **Output(출력)**. 피질 전극 위치의 잡음 없는 뇌파(ECoG) 전위이다. 발작 전 평균을 뺀 값이라 정상 상태에서 0 mV 부근이다 | mV |
-| $v(t)$ | **Measurement noise(측정 잡음)**. 전극과 증폭기에서 생기는 센서 잡음이다 | mV |
-| $y_m(t) = y + v$ | **Measured output(측정 출력)**. 피질 strip 전극이 실제로 기록하는 신호이며, 제어기가 사용할 수 있는 유일한 정보이다 | mV |
+| $u(t)$ | **Control input**. 신경자극기가 시상(thalamus)의 DBS 전극에 흘리는 자극 전류이다. 제어기가 계산하며, 안전상 $\lvert u\rvert \le 40$ mA로 제한된다 | mA |
+| $w(t)$ | **Disturbance**. 발작을 일으키는 구심성(afferent) 입력이다. 측정할 수도 예측할 수도 없으며 $B_w w$로 신경 상태에 들어온다 | — |
+| $x(t)$ | **State**. 발작시작영역(seizure-onset zone) 뇌 조직 내부의 신경 상태(neural population activity)이다. 직접 측정할 수 없어 estimator로 추정해야 한다. 본 설계에서는 식별한 6차 모델의 modal coordinate이다 | — |
+| $y(t) = Cx$ | **Output**. 피질 전극 위치의 잡음 없는 뇌파(ECoG) 전위이다. 발작 전 평균을 뺀 값이라 정상 상태에서 0 mV 부근이다 | mV |
+| $v(t)$ | **Measurement noise**. 전극과 증폭기에서 생기는 센서 잡음이다 | mV |
+| $y_m(t) = y + v$ | **Measured output**. 피질 strip 전극이 실제로 기록하는 신호이며, 제어기가 사용할 수 있는 유일한 정보이다 | mV |
 
-### (b) 제어 목표: Disturbance rejection(외란 제거)
+### (b) 제어 목표: Disturbance rejection
 
 이 장치의 최종 목적은 **disturbance rejection / sensitivity**에 해당한다.
 
-- 장치가 없을 때 뇌는 정상 상태(0 mV 부근)에 있다. 문제는 외부에서 들어오는 발작 유발 입력 $w(t)$가 출력을 크고 반복적인 방전(그림 2)으로 바꾸는 것이다.
+- 장치가 없을 때 뇌는 정상 상태(0 mV 부근)에 있다. 문제는 외부에서 들어오는 발작 유발 입력 $w(t)$가 출력을 크고 반복적인 방전(과제 명세서 그림 2, `openloop_event.mat`)으로 바꾸는 것이다.
 - 목표는 측정할 수 없는 $w$가 들어와도 출력 $y$를 기저선 0 mV 근처에 묶어 두는 것이다. 설계 요구사항의 출력 편차 에너지 비 $E_y^{\text{CL}}/E_y^{\text{OL}} \le 0.45$는 $w \to y$ 경로의 영향을 얼마나 줄였는지 재는 sensitivity 지표이다.
 - 다른 목표와 비교하면 다음과 같다.
-  - **Tracking(추종)**: 따라가야 할 0이 아닌 reference가 없다.
-  - **Regulation(조절)**: 초기 상태를 0으로 되돌리는 문제와 비슷하지만, 핵심 위협은 초기 조건이 아니라 지속적으로 들어오는 외부 입력 $w$이다.
-  - **Stability(안정성)**: 개루프가 이미 안정하다(Task 3(b)). 폐루프 안정성은 필수 전제 조건이지 최종 목적이 아니다.
+  - **Tracking**: 따라가야 할 0이 아닌 reference가 없다.
+  - **Regulation**: 초기 상태를 0으로 되돌리는 문제와 비슷하지만, 핵심 위협은 초기 조건이 아니라 지속적으로 들어오는 외부 입력 $w$이다.
+  - **Stability**: 개루프가 이미 안정하다(Task 3(b)). 폐루프 안정성은 필수 전제 조건이지 최종 목적이 아니다.
 
 ---
 
@@ -142,14 +139,14 @@ $$\det\mathcal{C} = -1.68\times10^{33} \ne 0, \qquad \det\mathcal{O} = 7.76\time
 
 ![근접 상쇄 시험](../starter_code/figures/task3d_cancellation_sweep.png)
 
-| gap | $\lVert K\rVert$ | $\lVert L\rVert$ | $\det\mathcal{C}$ | $\det\mathcal{O}$ | $\lVert K\rVert^{\mathsf T}$ | $\lVert L\rVert^{\mathsf T}$ |
+| gap | $\lVert K\rVert$ | $\lVert L\rVert$ | $\det\mathcal{C}$ | $\det\mathcal{O}$ | 전치 SSM $\lVert K\rVert$ | 전치 SSM $\lVert L\rVert$ |
 |---|---|---|---|---|---|---|
 | 0.2 | 156.1 | 391.2 | $-1.68\times10^{33}$ | $7.77\times10^{31}$ | 391.2 | 156.1 |
 | 0.05 | 156.1 | 503.9 | $-1.68\times10^{33}$ | $4.50\times10^{31}$ | 503.9 | 156.1 |
 | 0.01 | 156.1 | 1869.7 | $-1.68\times10^{33}$ | $1.16\times10^{31}$ | 1869.7 | 156.1 |
 | 0.001 | 156.1 | 18269 | $-1.68\times10^{33}$ | $1.23\times10^{30}$ | 18269 | 156.1 |
 
-($\mathsf T$는 전치 SSM $(A^{\mathsf T}, C^{\mathsf T}, B^{\mathsf T})$를 뜻한다. 전치 SSM에서는 $\det\mathcal{C}$와 $\det\mathcal{O}$의 값이 서로 바뀐다.)
+(전치 SSM은 $(A^{\mathsf T}, C^{\mathsf T}, B^{\mathsf T})$이다. 전치 SSM에서는 $\det\mathcal{C}$와 $\det\mathcal{O}$의 값이 서로 바뀐다.)
 
 결과의 해석은 다음과 같다.
 
@@ -157,7 +154,7 @@ $$\det\mathcal{C} = -1.68\times10^{33} \ne 0, \qquad \det\mathcal{O} = 7.76\time
   - $\det\mathcal{O}$는 0에 접근하고 $\lVert L\rVert$은 발산한다. gap이 작은 구간(0.01 이하)에서는 $\det\mathcal{O} \propto \text{gap}$, $\lVert L\rVert \propto 1/\text{gap}$이 되어, gap이 1/10이 될 때 $\lVert L\rVert$이 약 10배가 된다(1870 → 18269).
   - $\det\mathcal{C}$와 $\lVert K\rVert$은 일정하다. $A$, $B$와 목표 극점이 그대로이기 때문이다.
 - **전치 SSM**: $\mathcal{C}(A^{\mathsf T}, C^{\mathsf T}) = \mathcal{O}(A, C)^{\mathsf T}$이므로 역할이 정확히 바뀐다. $\det\mathcal{C} \to 0$이고 $\lVert K\rVert \to \infty$이다.
-- 두 SSM은 전달함수가 같지만, 근접 상쇄가 controllability와 observability 중 어디에 나타나는지는 realization에 따라 달라진다. 이것이 **duality**(쌍대성)이다.
+- 두 SSM은 전달함수가 같지만, 근접 상쇄가 controllability와 observability 중 어디에 나타나는지는 realization에 따라 달라진다. 이것이 **duality**이다.
 
 ### (e) $\det\mathcal{C} = 0$, $\det\mathcal{O} = 0$이면 왜 불가능한가
 
@@ -214,7 +211,7 @@ $\rho \in \lbrace 1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4 \rbrace$로 정�
 
 - $\rho = 1000$은 시험 펄스에서 $E_y$ 비 ≤ 0.45를 만족하는 **가장 작은 grid 값**이다($E_y$ 비 0.404).
 - 이 값을 고르면 요구 성능을 만족하면서 "필요 이상의 자극을 쓰지 않는다"는 목표를 지킬 수 있다. peak $\lvert u\rvert = 7.72$ mA로 40 mA 한계까지 32 mA의 여유가 있다.
-- $\rho$를 더 키우면 시험 펄스에서는 $E_y$가 더 줄지만, 이득이 커지는 만큼 큰 외란에서 명령이 40 mA에 더 자주 걸린다. 실제 발작 기록(그림 2)의 출력은 약 10 mV로 시험 펄스 응답(0.8 mV)보다 10배 이상 크다. 큰 외란에서 포화 비율 ≤ 5 % 요구를 지키려면 이득을 필요 이상으로 키우지 않는 편이 유리하다(Task 6(b) 포화 시나리오 참고).
+- $\rho$를 더 키우면 시험 펄스에서는 $E_y$가 더 줄지만, 이득이 커지는 만큼 큰 외란에서 명령이 40 mA에 더 자주 걸린다. 실제 발작 기록(과제 명세서 그림 2)의 출력은 약 10 mV로 시험 펄스 응답(0.8 mV)보다 10배 이상 크다. 큰 외란에서 포화 비율 ≤ 5 % 요구를 지키려면 이득을 필요 이상으로 키우지 않는 편이 유리하다(Task 6(b) 포화 시나리오 참고).
 - 선택한 이득($\rho = 1000$)은 $\lVert K\rVert = 19.89$이고, 폐루프 극점은 $-22.48$, $-33.82 \pm j15.66$, $-95.02 \pm j127.86$, $-799.8$이다.
 
 ---
@@ -244,7 +241,7 @@ $$L = \phi_d(A)\ \mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^
 | 6 | $1.51\times10^{7}$ | $1.34\times10^{-10}$ | **제외** ($\ge 10^{-10}$) |
 
 - MATLAB은 `Wo \ e_n`에서 "Matrix is close to singular (RCOND ≈ $1.5\times10^{-16}$)" 경고를 낸다. $\mathcal{O}$의 행 $CA^k$는 $\lvert p\rvert^k$로 커지는데, 이 모델의 극점 크기가 21.5에서 800까지 퍼져 있어 행 사이 크기 차이가 $800^5 \approx 3\times10^{14}$배에 이른다. 그래서 $\mathcal{O}$가 매우 ill-conditioned하다.
-- 목표 극점을 멀리 둘수록 $\phi_d(A)$의 계수가 커지고(최대 약 $4800^6$), ill-conditioned한 $\mathcal{O}^{-1}$과 곱해지면서 반올림 오차가 증폭된다. 배수 6에서는 오차가 기준을 넘는다.
+- 목표 극점을 멀리 둘수록 $\phi_d(s)$의 계수가 커지고(최대 계수가 배수 2에서 $1.8\times10^{13}$, 배수 6에서 $9.2\times10^{15}$), ill-conditioned한 $\mathcal{O}^{-1}$과 곱해지면서 반올림 오차가 증폭된다. 배수 6에서는 오차가 기준을 넘는다.
 - 배수 2의 배치 오차는 $10^{-12}$ 수준이므로, 경고가 나오더라도 결과는 정확하다.
 
 ### (c) 초기 오차 수렴과 잡음 영향

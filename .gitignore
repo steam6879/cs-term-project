@@ -17,3 +17,4 @@ starter_code/figures/
 report/tools/node_modules/
 report/tools/package-lock.json
 report/tools/*.html
+*.zip

@@ -1,6 +1,9 @@
 const fs = require('fs'), path = require('path');
 const md = require('markdown-it')({ html: true, typographer: false });
 md.use(require('@vscode/markdown-it-katex').default, { throwOnError: true });
+// markdown-it은 기본적으로 file: 링크를 거부하므로, 로컬 그림 경로(file://)만 허용
+const defaultValidateLink = md.validateLink;
+md.validateLink = (url) => /^file:\/\//i.test(url) || defaultValidateLink(url);
 const [, , src, out] = process.argv;  // node build.js ../REPORT_DRAFT.md report.html
 let text = fs.readFileSync(src, 'utf8').replace(/\.\.\/starter_code\/figures\//g, 'file://' + path.resolve(path.dirname(src), '../starter_code/figures') + '/');
 // 플러그인이 쓰는 KaTeX와 같은 버전의 CSS를 사용 (버전이 다르면 ≠ 같은 기호가 어긋남)
