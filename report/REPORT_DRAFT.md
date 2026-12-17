@@ -127,7 +127,7 @@ $$\frac{r}{s-p} + \frac{\bar r}{s-\bar p} = \frac{2a(s-\sigma) - 2b\omega}{(s-\s
 - 극점 $\det(sI - A) = 0$: $-93.6 \pm j124.8$, $-24.8 \pm j18.6$, $-21.5$, $-800$
 - 영점 $\det\begin{bmatrix} sI-A & -B \cr C & D\end{bmatrix} = 0$ (generalized eigenvalue): $-26, -26, -220, -220$
 - Task 2의 6-state 전달함수와 극점·영점이 정확히 같다.
-- 모든 극점의 실수부가 음수이므로 **개루프는 안정(open-loop stable)**하다.
+- 모든 극점의 실수부가 음수이므로 **개루프는 안정**(open-loop stable)하다.
 - 가장 가까운 극점–영점 쌍은 극점 $-21.5$와 영점 $-26$이며, 상대 간격은 $\lvert p - z\rvert/\lvert p\rvert = 0.2093$이다.
 
 ### (c) Controllability와 observability 판정
@@ -157,7 +157,7 @@ $$\det\mathcal{C} = -1.68\times10^{33} \ne 0, \qquad \det\mathcal{O} = 7.76\time
   - $\det\mathcal{O}$는 0에 접근하고 $\lVert L\rVert$은 발산한다. gap이 작은 구간(0.01 이하)에서는 $\det\mathcal{O} \propto \text{gap}$, $\lVert L\rVert \propto 1/\text{gap}$이 되어, gap이 1/10이 될 때 $\lVert L\rVert$이 약 10배가 된다(1870 → 18269).
   - $\det\mathcal{C}$와 $\lVert K\rVert$은 일정하다. $A$, $B$와 목표 극점이 그대로이기 때문이다.
 - **전치 SSM**: $\mathcal{C}(A^{\mathsf T}, C^{\mathsf T}) = \mathcal{O}(A, C)^{\mathsf T}$이므로 역할이 정확히 바뀐다. $\det\mathcal{C} \to 0$이고 $\lVert K\rVert \to \infty$이다.
-- 두 SSM은 전달함수가 같지만, 근접 상쇄가 controllability와 observability 중 어디에 나타나는지는 realization에 따라 달라진다. 이것이 **duality(쌍대성)**이다.
+- 두 SSM은 전달함수가 같지만, 근접 상쇄가 controllability와 observability 중 어디에 나타나는지는 realization에 따라 달라진다. 이것이 **duality**(쌍대성)이다.
 
 ### (e) $\det\mathcal{C} = 0$, $\det\mathcal{O} = 0$이면 왜 불가능한가
 
@@ -185,7 +185,7 @@ $\rho \in \lbrace 1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4 \rbrace$로 정�
 
 - **$\rho \to 0$**: $D(s)D(-s)$가 지배하므로 근은 $D(s)D(-s)$의 근, 즉 개루프 극점과 그 거울상이다. 그중 좌반면 근이 선택되므로, 개루프가 안정한 이 모델에서는 **폐루프 극점이 개루프 극점에 머문다**. 자극이 비싸서 거의 제어하지 않는 경우에 해당한다($\rho = 1$에서 가장 느린 극점이 −21.50).
 - **$\rho \to \infty$**: $N(s)N(-s)$가 지배한다.
-  - 극점 4개(= 영점 수 $m$)는 $N(s)N(-s)$의 좌반면 근, 즉 **LHP 영점 $-26, -26, -220, -220$**으로 간다. 가장 느린 극점이 −21.5에서 −24.15($\rho = 10^4$)로 영점 −26에 다가가는 것이 보인다.
+  - 극점 4개(= 영점 수 $m$)는 $N(s)N(-s)$의 좌반면 근, 즉 **LHP 영점** $-26, -26, -220, -220$으로 간다. 가장 느린 극점이 −21.5에서 −24.15($\rho = 10^4$)로 영점 −26에 다가가는 것이 보인다.
   - 나머지 $n - m = 2$개는 **Butterworth pattern**을 따라 무한대로 간다. SRL의 점근선 각도는 ±135°이며, 그림의 바깥쪽 가지가 왼쪽 위·아래로 뻗어 나가는 것이 이에 해당한다.
 - 중간 $\rho$에서 $(31, 0.8)$ 극점 쌍은 실수축으로 내려와 두 실수 극점으로 갈라진다($\rho = 3162$에서 −36.4, −51.5).
 
