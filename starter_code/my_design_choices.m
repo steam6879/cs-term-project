@@ -55,7 +55,10 @@ d.rho_grid = logspace(0, 4, 9);
 d.rho = 1000;
 
 % === TODO [Task 5(c)] ===
-d.observer_factor = NaN;
+% 배수 6은 Ackermann 배치 오차가 1e-10 이상이라 제외. 배수 4는 배수 2보다 초기 오차
+% 수렴이 약 1.6배 빠르지만(t_1pct 0.12 s vs 0.19 s), ||L||이 약 100배 커져 측정 잡음에
+% 의한 추정 오차가 약 8배, 잡음성 자극 성분이 약 2.4배 커짐. 따라서 배수 2를 택함.
+d.observer_factor = 2;
 end
 
 function p = cpair(wn, zeta)

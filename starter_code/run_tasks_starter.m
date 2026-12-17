@@ -373,3 +373,47 @@ subplot(2,1,1); grid on; ylabel('y [mV]'); legend(lg, 'Location', 'northeast');
 title(sprintf('Test disturbance pulse %g mA, %.1f-%.1f s', cfg.lqr_test.amplitude, cfg.lqr_test.onset, cfg.lqr_test.offset));
 subplot(2,1,2); grid on; ylabel('u [mA]'); xlabel('t [s]');
 print(gcf, fullfile(fig_dir, 'task4c_pulse_response.png'), '-dpng', '-r150');
+
+%% 보고서용 그림 — Task 5(a), 5(c)
+cfg = project_config();
+choices = my_design_choices();
+model = task3_structure.realize_state_space(task2_identification.candidate_tfs(choices));
+[K, pc] = task4_lqr.design_lqr(model, choices.rho);
+fig_dir = fullfile(fileparts(which('project_config')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+factors = cfg.estimator.factors;
+cols = {'b', 'g', 'r'};
+
+% Task 5(a): 제어기 극점과 배수별 추정기 목표 극점
+figure('Name', 'Task 5(a) observer target poles');
+plot(real(pc), imag(pc), 'kx', 'MarkerSize', 10, 'LineWidth', 1.5); hold on;
+lg = {'controller poles'};
+for k = 1:numel(factors)
+    pe = task5_estimator.scale_observer_poles(pc, factors(k));
+    plot(real(pe), imag(pe), [cols{k} 'o'], 'MarkerSize', 7, 'LineWidth', 1.2);
+    lg{end+1} = sprintf('observer, factor %g', factors(k));
+end
+grid on; xlabel('Re(s) [rad/s]'); ylabel('Im(s) [rad/s]'); legend(lg, 'Location', 'northwest');
+title(sprintf('Observer target poles (rho = %g)', choices.rho));
+set(gca, 'XScale', 'linear'); xlim([-5000 100]);
+print(gcf, fullfile(fig_dir, 'task5a_observer_poles.png'), '-dpng', '-r150');
+
+% Task 5(c): 배수별 초기 오차 수렴, 잡음 포함 오차, 잡음성 자극 성분
+figure('Name', 'Task 5(c) estimation error');
+lg = {};
+for k = 1:numel(factors)
+    pe = task5_estimator.scale_observer_poles(pc, factors(k));
+    d = task5_estimator.design_estimator(model, pe);
+    s = task5_estimator.simulate_estimation_error(model, K, d.L, cfg.estimator, cfg.sample_time);
+    tag = sprintf('factor %g', factors(k));
+    if ~d.reliable, tag = [tag ' (excluded)']; end
+    lg{end+1} = tag;
+    subplot(3,1,1); semilogy(s.t, max(s.err_clean, 1e-12), cols{k}, 'LineWidth', 1.2); hold on;
+    subplot(3,1,2); semilogy(s.t, s.err_noisy, cols{k}, 'LineWidth', 1.0); hold on;
+    subplot(3,1,3); plot(s.t, s.du_noise, cols{k}, 'LineWidth', 1.0); hold on;
+end
+subplot(3,1,1); grid on; ylabel('error norm (no noise)'); legend(lg, 'Location', 'northeast');
+title('Estimation error: convergence and noise sensitivity'); ylim([1e-6 10]);
+subplot(3,1,2); grid on; ylabel('error norm (with noise)');
+subplot(3,1,3); grid on; ylabel('K*xerr from noise [mA]'); xlabel('t [s]');
+print(gcf, fullfile(fig_dir, 'task5c_estimation_error.png'), '-dpng', '-r150');

@@ -27,7 +27,8 @@ classdef task5_estimator
             %       추정기 목표 극점 [rad/s].
 
             % === TODO [Task 5(a)] ===
-            error('TODO:Task5a', 'TODO [Task 5(a)]: scale_observer_poles()를 구현하십시오.');
+            % 감쇠율(실수부)만 factor배, 진동 주파수(허수부)는 유지
+            pe = factor * real(pc(:)) + 1j * imag(pc(:));
         end
 
         function out = design_estimator(model, pe)
@@ -54,7 +55,24 @@ classdef task5_estimator
 
             % === TODO [Task 5(b)] ===
             % 힌트: `poly`, `polyvalm`, `obsv`
-            error('TODO:Task5b', 'TODO [Task 5(b)]: design_estimator()를 구현하십시오.');
+            A = model.A; C = model.C;
+            n = size(A, 1);
+            pe = pe(:);
+            Wo = obsv(A, C);                         % [C; CA; ...; CA^(n-1)]
+            phi = real(poly(pe));                    % 목표 특성다항식 phi_d(s) = prod(s - pe)
+            en = [zeros(n-1, 1); 1];
+            % 관측기 Ackermann 공식: L = phi_d(A) * inv(Wo) * e_n  (inv 대신 \ 로 풂)
+            out.L = polyvalm(phi, A) * (Wo \ en);
+            out.achieved = eig(A - out.L * C);       % det[sI - (A - L C)] = 0 의 근
+            % 목표 극점마다 가장 가까운 (아직 짝지어지지 않은) 실제 극점과의 거리
+            ach = out.achieved;
+            dist = zeros(n, 1);
+            for i = 1:n
+                [dist(i), j] = min(abs(ach - pe(i)));
+                ach(j) = Inf;                        % 같은 극점을 두 번 쓰지 않음
+            end
+            out.assignment_error = max(dist) / max(1, max(abs(pe)));
+            out.reliable = out.assignment_error < 1e-10;
         end
 
         function out = simulate_estimation_error(model, K, L, est, sample_time)
@@ -94,7 +112,34 @@ classdef task5_estimator
 
             % === TODO [Task 5(c)] ===
             % 힌트: `ss`, `lsim`, `RandStream`, `vecnorm`
-            error('TODO:Task5c', 'TODO [Task 5(c)]: simulate_estimation_error()를 구현하십시오.');
+            A = model.A; C = model.C;
+            n = size(A, 1);
+            t = (0:sample_time:est.duration).';
+            stream = RandStream('mt19937ar', 'Seed', est.seed);
+            v = est.noise_std * randn(stream, numel(t), 1);   % 측정 잡음 [mV], sample_time마다 갱신
+            % 오차 동역학 d(x~)/dt = (A - L C) x~ - L v,  출력 [x~; K x~]
+            sys_e = ss(A - L*C, -L, [eye(n); K], zeros(n+1, 1));
+            x0 = est.initial_error * ones(n, 1);
+            Y_clean = lsim(sys_e, zeros(size(t)), t, x0, 'zoh');   % 잡음 없음, 초기 오차만
+            Y_noisy = lsim(sys_e, v, t, x0, 'zoh');                % 초기 오차 + 잡음
+            Y_noise = lsim(sys_e, v, t, zeros(n, 1), 'zoh');       % 잡음만
+            out.t = t;
+            out.err_clean = vecnorm(Y_clean(:, 1:n), 2, 2);
+            out.err_noisy = vecnorm(Y_noisy(:, 1:n), 2, 2);
+            out.du_noise = Y_noise(:, n+1);                        % u = -K x + K x~ 의 K x~ 성분
+            % 1% 정착 시각: 마지막으로 1%를 넘은 다음 샘플
+            thr = 0.01 * out.err_clean(1);
+            last_above = find(out.err_clean > thr, 1, 'last');
+            if isempty(last_above)
+                out.t_1pct = t(1);
+            elseif last_above == numel(t)
+                out.t_1pct = Inf;
+            else
+                out.t_1pct = t(last_above + 1);
+            end
+            tail = t >= est.tail_start;
+            out.noisy_tail_rms = sqrt(mean(out.err_noisy(tail).^2));
+            out.du_rms = sqrt(mean(out.du_noise(tail).^2));
         end
 
         function main()
