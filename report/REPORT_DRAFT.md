@@ -64,7 +64,7 @@ Bode plot에서 관찰한 특징은 다음과 같다.
 
 ### (b) 후보 전달함수
 
-전달함수는 $G(s) = k\,\prod_i(s - z_i)/\prod_j(s - p_j)$이며, `build_candidate_tf`가 $G(0) = g$를 만족하도록 $k$를 정한다. 세 후보는 **nested** 구조로, 각 후보가 앞 후보의 극점을 모두 포함한다. 복소 극점은 natural frequency $\omega_n$과 damping ratio $\zeta$로 정했다: $s = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2}$.
+전달함수는 $G(s) = k \prod_i(s - z_i)/\prod_j(s - p_j)$이며, `build_candidate_tf`가 $G(0) = g$를 만족하도록 $k$를 정한다. 세 후보는 **nested** 구조로, 각 후보가 앞 후보의 극점을 모두 포함한다. 복소 극점은 natural frequency $\omega_n$과 damping ratio $\zeta$로 정했다: $s = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2}$.
 
 | 후보 | 극점 | 영점 | $g$ |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Bode plot에서 관찰한 특징은 다음과 같다.
 
 - `validation_time.mat`의 입력을 `lsim`으로 6-state 모델에 넣은 결과 **fit = 85.22 %** (≥ 80 %)로 요구 조건을 만족한다.
 - 계단 응답의 크기와 속도, 7–10 s 정현파 burst의 진폭과 위상이 모두 일치한다.
-- **Fit의 상한**: 기록의 측정 잡음 표준편차가 0.002 mV, 출력 표준편차가 0.0134 mV이므로, 잡음이 없는 완벽한 모델이라도 fit은 약 $100(1 - 0.002/0.0134) \approx 85\,\%$를 넘기 어렵다. 85.22 %는 이 noise floor에 도달한 값이다.
+- **Fit의 상한**: 기록의 측정 잡음 표준편차가 0.002 mV, 출력 표준편차가 0.0134 mV이므로, 잡음이 없는 완벽한 모델이라도 fit은 약 $100(1 - 0.002/0.0134) \approx 85$ %를 넘기 어렵다. 85.22 %는 이 noise floor에 도달한 값이다.
 
 ---
 
@@ -112,9 +112,12 @@ Bode plot에서 관찰한 특징은 다음과 같다.
 `residue`로 $G(s) = \sum_j r_j/(s - p_j)$를 구한 뒤 다음과 같이 블록을 구성했다.
 
 - **실수 극점** $p$: $A$ 블록 $= p$, $B = 1$, $C = r$이다.
-- **복소 켤레 쌍** $\sigma \pm j\omega$, 유수 $r = a + jb$: 두 항의 합은
-  $$\frac{r}{s-p} + \frac{\bar r}{s-\bar p} = \frac{2a(s-\sigma) - 2b\omega}{(s-\sigma)^2 + \omega^2}$$
-  이다. 블록 $A = \begin{bmatrix}\sigma & -\omega\\ \omega & \sigma\end{bmatrix}$, $B = [1;\ 0]$이면 $C(sI-A)^{-1}B = \dfrac{c_1(s-\sigma) + c_2\omega}{(s-\sigma)^2+\omega^2}$이므로 $C = [2a,\ -2b]$이다.
+- **복소 켤레 쌍** $\sigma \pm j\omega$, 유수 $r = a + jb$: 두 항의 합은 아래 식과 같다.
+
+$$\frac{r}{s-p} + \frac{\bar r}{s-\bar p} = \frac{2a(s-\sigma) - 2b\omega}{(s-\sigma)^2 + \omega^2}$$
+
+  블록 $A = \begin{bmatrix}\sigma & -\omega \cr \omega & \sigma\end{bmatrix}$, $B = [1;\ 0]$이면 $C(sI-A)^{-1}B = \dfrac{c_1(s-\sigma) + c_2\omega}{(s-\sigma)^2+\omega^2}$이므로 $C = [2a,\ -2b]$이다.
+
 - 블록은 $\lvert p\rvert$ 오름차순으로 배치했다. SSM과 전달함수의 주파수응답 상대오차는 $3.3\times10^{-15}$로 두 표현이 일치한다.
 
 ### (b) 극점, 영점, 안정성
@@ -122,7 +125,7 @@ Bode plot에서 관찰한 특징은 다음과 같다.
 ![극점-영점 지도](../starter_code/figures/task3b_pzmap.png)
 
 - 극점 $\det(sI - A) = 0$: $-93.6 \pm j124.8$, $-24.8 \pm j18.6$, $-21.5$, $-800$
-- 영점 $\det\begin{bmatrix} sI-A & -B\\ C & D\end{bmatrix} = 0$ (generalized eigenvalue): $-26, -26, -220, -220$
+- 영점 $\det\begin{bmatrix} sI-A & -B \cr C & D\end{bmatrix} = 0$ (generalized eigenvalue): $-26, -26, -220, -220$
 - Task 2의 6-state 전달함수와 극점·영점이 정확히 같다.
 - 모든 극점의 실수부가 음수이므로 **개루프는 안정(open-loop stable)**하다.
 - 가장 가까운 극점–영점 쌍은 극점 $-21.5$와 영점 $-26$이며, 상대 간격은 $\lvert p - z\rvert/\lvert p\rvert = 0.2093$이다.
@@ -158,8 +161,8 @@ $$\det\mathcal{C} = -1.68\times10^{33} \ne 0, \qquad \det\mathcal{O} = 7.76\time
 
 ### (e) $\det\mathcal{C} = 0$, $\det\mathcal{O} = 0$이면 왜 불가능한가
 
-- **Arbitrary pole placement**: Ackermann 공식 $K = [0\ \cdots\ 0\ 1]\,\mathcal{C}^{-1}\phi_d(A)$에는 $\mathcal{C}^{-1}$이 필요하다. (d)에서 $\det\mathcal{C} \to 0$일 때 $\lVert K\rVert \to \infty$가 되는 것이 그 극한이다. $\det\mathcal{C} = 0$이면 Kalman decomposition에서 uncontrollable mode가 존재하고, 그 고유값은 어떤 $K$를 써도 $A - BK$의 고유값으로 그대로 남는다. 입력 $u$가 그 mode에 전혀 닿지 않기 때문이다. 따라서 극점을 임의로 배치할 수 없다.
-- **Full-state estimator**: 같은 논리를 dual system에 적용한다. $L = \phi_d(A)\,\mathcal{O}^{-1}[0\ \cdots\ 0\ 1]^{\mathsf T}$이고, $\det\mathcal{O} = 0$이면 unobservable mode의 고유값이 $A - LC$에 그대로 남는다. 그 mode는 출력 $y$에 흔적을 남기지 않으므로 측정값으로 추정 오차를 줄일 수 없다.
+- **Arbitrary pole placement**: Ackermann 공식 $K = [0\ \cdots\ 0\ 1]\ \mathcal{C}^{-1}\phi_d(A)$에는 $\mathcal{C}^{-1}$이 필요하다. (d)에서 $\det\mathcal{C} \to 0$일 때 $\lVert K\rVert \to \infty$가 되는 것이 그 극한이다. $\det\mathcal{C} = 0$이면 Kalman decomposition에서 uncontrollable mode가 존재하고, 그 고유값은 어떤 $K$를 써도 $A - BK$의 고유값으로 그대로 남는다. 입력 $u$가 그 mode에 전혀 닿지 않기 때문이다. 따라서 극점을 임의로 배치할 수 없다.
+- **Full-state estimator**: 같은 논리를 dual system에 적용한다. $L = \phi_d(A)\ \mathcal{O}^{-1}[0\ \cdots\ 0\ 1]^{\mathsf T}$이고, $\det\mathcal{O} = 0$이면 unobservable mode의 고유값이 $A - LC$에 그대로 남는다. 그 mode는 출력 $y$에 흔적을 남기지 않으므로 측정값으로 추정 오차를 줄일 수 없다.
 - 실무적 의미: 정확히 0이 아니더라도 근접 상쇄가 있으면 필요한 이득이 매우 커져, 포화와 잡음 증폭 때문에 실제로는 구현할 수 없게 된다.
 
 ---
@@ -168,7 +171,7 @@ $$\det\mathcal{C} = -1.68\times10^{33} \ne 0, \qquad \det\mathcal{O} = 7.76\time
 
 ### (a) $\rho$ grid와 LQR 이득
 
-$\rho \in \{1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4\}$로 정했다(`logspace(0, 4, 9)`, decade당 2개). `design_lqr`는 `lqr(A, B, ρCᵀC, 1)`로 $K$를, `eig(A − BK)`로 폐루프 극점을 구한다.
+$\rho \in \lbrace 1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4 \rbrace$로 정했다(`logspace(0, 4, 9)`, decade당 2개). `design_lqr`는 `lqr(A, B, ρCᵀC, 1)`로 $K$를, `eig(A − BK)`로 폐루프 극점을 구한다.
 
 | $\rho$ | 1 | 10 | 100 | 316 | 1000 | 3162 | $10^4$ |
 |---|---|---|---|---|---|---|---|
@@ -220,7 +223,7 @@ $\rho \in \{1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4\}$로 정했다(`logsp
 
 ### (a) 추정기 목표 극점
 
-제어기 극점 $p_c$의 실수부만 배수배하고 허수부는 유지했다: $p_e = \text{factor}\cdot\text{Re}(p_c) + j\,\text{Im}(p_c)$.
+제어기 극점 $p_c$의 실수부만 배수배하고 허수부는 유지했다: $p_e = \text{factor}\cdot\text{Re}(p_c) + j\ \text{Im}(p_c)$.
 
 ![추정기 목표 극점](../starter_code/figures/task5a_observer_poles.png)
 
@@ -232,7 +235,7 @@ $\rho \in \{1, 3.16, 10, 31.6, 100, 316, 1000, 3162, 10^4\}$로 정했다(`logsp
 
 ### (b) Ackermann 공식과 배치 정확도
 
-$$L = \phi_d(A)\,\mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^{\mathsf T}, \qquad \phi_d(s) = \prod_i (s - p_{e,i})$$
+$$L = \phi_d(A)\ \mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^{\mathsf T}, \qquad \phi_d(s) = \prod_i (s - p_{e,i})$$
 
 | 배수 | $\lVert L\rVert$ | 배치 상대 오차 | 판정 |
 |---|---|---|---|
@@ -250,13 +253,13 @@ $$L = \phi_d(A)\,\mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^
 
 ![추정 오차](../starter_code/figures/task5c_estimation_error.png)
 
-| 배수 | $t_{1\%}$ [s] (잡음 없음) | 잡음 포함 오차 RMS ($t \ge 0.5$ s) | 잡음성 자극 RMS [mA] |
+| 배수 | 1 % 정착 시간 $t_s$ [s] (잡음 없음) | 잡음 포함 오차 RMS ($t \ge 0.5$ s) | 잡음성 자극 RMS [mA] |
 |---|---|---|---|
 | **2** | 0.190 | **0.280** | **0.387** |
 | 4 | 0.120 | 2.342 | 0.942 |
 | 6 (제외) | 0.085 | 8.555 | 0.647 |
 
-- **수렴 속도**: 추정기 극점이 빠를수록 초기 오차가 빨리 사라진다($t_{1\%}$: 0.19 s → 0.12 s → 0.085 s).
+- **수렴 속도**: 추정기 극점이 빠를수록 초기 오차가 빨리 사라진다(오차 노름이 처음 값의 1 % 아래로 내려가 유지되는 시간 $t_s$: 0.19 s → 0.12 s → 0.085 s).
 - **잡음 민감도**: 잡음은 $-Lv$ 항으로 들어오므로 그 영향은 $\lVert L\rVert$에 비례해 커진다. 배수를 2에서 4로 올리면 $\lVert L\rVert$이 약 100배가 되고, 잡음에 의한 추정 오차는 약 8.4배, 자극 전류의 잡음 성분은 약 2.4배가 된다.
 - 배수 4에서는 잡음에 의한 정상상태 추정 오차(2.34)가 초기 추정 오차 크기($0.15\sqrt6 \approx 0.37$)보다 커진다. 추정기를 빠르게 해도 추정이 오히려 부정확해진다는 뜻이다.
 - **선택: 배수 2**. 수렴은 1.6배 느리지만 잡음 민감도가 훨씬 작다. 배수 2에서도 추정기의 가장 느린 극점(−45.0)이 제어기의 가장 느린 극점(−22.5)보다 2배 빠르므로, separation principle 아래에서 Task 4의 응답을 크게 흐리지 않는다.
@@ -267,7 +270,7 @@ $$L = \phi_d(A)\,\mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^
 
 ### (a) 결합 시스템 극점
 
-$$A_{\text{aug}} = \begin{bmatrix} A - BK & BK \\ 0 & A - LC\end{bmatrix}$$
+$$A_{\text{aug}} = \begin{bmatrix} A - BK & BK \cr 0 & A - LC\end{bmatrix}$$
 
 ![결합 시스템 극점](../starter_code/figures/task6a_augmented_poles.png)
 
@@ -338,12 +341,13 @@ $$A_{\text{aug}} = \begin{bmatrix} A - BK & BK \\ 0 & A - LC\end{bmatrix}$$
 
 ---
 
-## 부록: 재현 방법
+## 부록. AI 활용 내역
 
-MATLAB R2025b + Control System Toolbox에서 `starter_code/`를 현재 폴더로 두고 다음을 실행한다.
-
-```matlab
-run_tasks_starter      % Task 2~7 검증 값 출력, figures/ 저장, controller_submission.mat 생성
-```
-
-또는 Task별로 `task2_identification.main()` ~ `task7_testbed.main()`을 실행한다. 모든 설계 결정은 `my_design_choices.m` 한 곳에 모여 있다.
+| 사용 도구 | 활용 목적 | 활용한 부분 |
+|---|---|---|
+| Claude (Anthropic) | 과제 명세서와 starter code 분석, 작업 순서 계획 수립 | 전체 구성 |
+| Claude (Anthropic) | Bode plot 해석과 후보 극점·영점 탐색 보조 (후보 구조와 nested 구성은 본인이 비교·결정) | Task 2 |
+| Claude (Anthropic) | MATLAB 함수 구현 보조 (본인이 MATLAB에서 실행해 검증 값 확인) | Task 2–7 코드 |
+| Claude (Anthropic) | $\rho$와 추정기 배수의 trade-off 비교 분석 보조 (선택 근거는 본인이 검토) | Task 4, Task 5 |
+| Claude (Anthropic) | 보고서용 그림 코드 작성 보조 (본인이 MATLAB에서 생성·확인, 표시 형식 수정 요청) | 그림 전반 |
+| Claude (Anthropic) | 보고서 초안 작성, 문장·문체 다듬기 (본인이 검토·수정) | 보고서 전반 |
