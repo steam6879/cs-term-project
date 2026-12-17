@@ -28,7 +28,13 @@ classdef task4_lqr
 
             % === TODO [Task 4(a)] ===
             % 힌트: `lqr`, `eig`
-            error('TODO:Task4a', 'TODO [Task 4(a)]: design_lqr()를 구현하십시오.');
+            A = model.A; B = model.B; C = model.C;
+            Q = rho * (C.' * C);      % 출력 가중: x'Qx = rho * y^2
+            R = 1;                    % 자극 가중: u^2
+            K = lqr(A, B, Q, R);      % J = int (rho y^2 + u^2) dt 를 최소화하는 u = -K x
+            poles = eig(A - B*K);     % 폐루프 극점: det[sI - (A - B K)] = 0
+            [~, ord] = sort(abs(poles));
+            poles = poles(ord);
         end
 
         function out = simulate_state_feedback(model, K, test)
@@ -59,7 +65,18 @@ classdef task4_lqr
 
             % === TODO [Task 4(c)] ===
             % 힌트: `ss`, `lsim`, `trapz`
-            error('TODO:Task4c', 'TODO [Task 4(c)]: simulate_state_feedback()를 구현하십시오.');
+            A = model.A; B = model.B; C = model.C;
+            t = (0:test.dt:test.duration).';
+            d = test.amplitude * double(t >= test.onset & t < test.offset);   % 시험 외란 펄스 [mA]
+            % 폐루프: dx/dt = (A - B K) x + B d,  출력 [y; u] = [C; -K] x
+            sys_cl = ss(A - B*K, B, [C; -K], [0; 0]);
+            Y = lsim(sys_cl, d, t);
+            out.t = t;
+            out.y = Y(:, 1);
+            out.u = Y(:, 2);
+            out.E_y = trapz(t, out.y.^2);
+            out.E_u = trapz(t, out.u.^2);
+            out.peak_u = max(abs(out.u));
         end
 
         function [summary, poles] = sweep_rho(model, rho_grid, test, u_max)
@@ -86,7 +103,22 @@ classdef task4_lqr
 
             % === TODO [Task 4(c)] ===
             % 힌트: 개루프 기준값은 K = 0인 응답임.
-            error('TODO:Task4c', 'TODO [Task 4(c)]: sweep_rho()를 구현하십시오.');
+            n = size(model.A, 1);
+            ol = task4_lqr.simulate_state_feedback(model, zeros(1, n), test);   % 개루프 기준
+            rho = rho_grid(:);
+            nr = numel(rho);
+            poles = zeros(n, nr);
+            E_y_ratio = zeros(nr, 1); E_u = E_y_ratio; peak_u = E_y_ratio; slowest_real = E_y_ratio;
+            for k = 1:nr
+                [K, poles(:, k)] = task4_lqr.design_lqr(model, rho(k));
+                r = task4_lqr.simulate_state_feedback(model, K, test);
+                E_y_ratio(k) = r.E_y / ol.E_y;
+                E_u(k) = r.E_u;
+                peak_u(k) = r.peak_u;
+                slowest_real(k) = max(real(poles(:, k)));
+            end
+            u_margin = u_max - peak_u;
+            summary = table(rho, E_y_ratio, E_u, peak_u, u_margin, slowest_real);
         end
 
         function main()

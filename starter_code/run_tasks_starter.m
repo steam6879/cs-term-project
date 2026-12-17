@@ -294,3 +294,82 @@ set(gca, 'XDir', 'reverse'); ylabel('|det C|'); xlabel('relative gap |p - z|/|p|
 subplot(2,2,4); loglog(S.gap, abs(S.det_obsv), 'bo-', S.gap, abs(S.det_obsv_T), 'rs--'); grid on;
 set(gca, 'XDir', 'reverse'); ylabel('|det O|'); xlabel('relative gap |p - z|/|p|'); title('Observability');
 print(gcf, fullfile(fig_dir, 'task3d_cancellation_sweep.png'), '-dpng', '-r150');
+
+%% 보고서용 그림 — Task 4(b), 4(c)
+cfg = project_config();
+choices = my_design_choices();
+model = task3_structure.realize_state_space(task2_identification.candidate_tfs(choices));
+modes = task3_structure.compute_modes(model);
+fig_dir = fullfile(fileparts(which('project_config')), 'figures');
+if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
+
+% Task 4(b): SRL. 1 + rho*G(-s)G(s) = 0  <=>  D(s)D(-s) + rho*N(s)N(-s) = 0 의 좌반면 근
+[num, den] = tfdata(tf(ss(model.A, model.B, model.C, model.D)), 'v');
+num = num(find(abs(num) > 1e-12 * max(abs(num)), 1):end);     % 앞쪽 0 계수 제거
+flip_s = @(p) p .* (-1).^(numel(p)-1:-1:0);                     % p(s) -> p(-s) 계수
+DD = conv(den, flip_s(den));
+NN = conv(num, flip_s(num));
+NN = [zeros(1, numel(DD) - numel(NN)), NN];
+rho_dense = logspace(-2, 8, 600);
+srl = zeros(size(model.A, 1), numel(rho_dense));
+for k = 1:numel(rho_dense)
+    rr = roots(DD + rho_dense(k) * NN);
+    rr = rr(real(rr) < 0);
+    [~, o] = sort(abs(rr)); srl(:, k) = rr(o);
+end
+pc_grid = zeros(size(model.A, 1), numel(choices.rho_grid));
+for k = 1:numel(choices.rho_grid)
+    [~, pc_grid(:, k)] = task4_lqr.design_lqr(model, choices.rho_grid(k));
+end
+figure('Name', 'Task 4(b) closed-loop poles vs rho');
+for sp = 1:2
+    subplot(1, 2, sp);
+    plot(real(srl(:)), imag(srl(:)), '.', 'Color', [0.75 0.75 0.75], 'MarkerSize', 3); hold on;
+    cmap = jet(numel(choices.rho_grid));
+    for k = 1:numel(choices.rho_grid)
+        plot(real(pc_grid(:, k)), imag(pc_grid(:, k)), 's', 'Color', cmap(k, :), ...
+            'MarkerFaceColor', cmap(k, :), 'MarkerSize', 5);
+    end
+    plot(real(modes.poles), imag(modes.poles), 'kx', 'MarkerSize', 10, 'LineWidth', 1.5);
+    plot(real(modes.zeros), imag(modes.zeros), 'ko', 'MarkerSize', 8, 'LineWidth', 1.5);
+    grid on; xlabel('Re(s) [rad/s]'); ylabel('Im(s) [rad/s]');
+    if sp == 1
+        xlim([-900 50]); ylim([-500 500]);
+        title('LQR poles vs \rho (blue: small, red: large)');
+    else
+        xlim([-60 5]); ylim([-30 30]); title('Zoom near the origin');
+    end
+end
+print(gcf, fullfile(fig_dir, 'task4b_srl_poles.png'), '-dpng', '-r150');
+
+% Task 4(c): rho별 트레이드오프와 시험 외란 응답
+S = task4_lqr.sweep_rho(model, choices.rho_grid, cfg.lqr_test, cfg.u_max);
+figure('Name', 'Task 4(c) trade-off');
+subplot(1,2,1);
+semilogx(S.rho, S.E_y_ratio, 'bo-', 'LineWidth', 1.2); hold on;
+semilogx(S.rho([1 end]), cfg.target_energy_ratio * [1 1], 'k--');
+semilogx(choices.rho, interp1(S.rho, S.E_y_ratio, choices.rho), 'rp', 'MarkerSize', 14, 'MarkerFaceColor', 'r');
+grid on; xlabel('\rho'); ylabel('E_y / E_y^{OL}'); title('Output-deviation energy ratio');
+subplot(1,2,2);
+loglog(S.rho, S.E_u, 'bo-', S.rho, S.peak_u, 'gs-', 'LineWidth', 1.2); grid on;
+xlabel('\rho'); legend('E_u [mA^2 s]', 'peak |u| [mA]', 'Location', 'northwest');
+title('Stimulation effort');
+print(gcf, fullfile(fig_dir, 'task4c_tradeoff.png'), '-dpng', '-r150');
+
+ol = task4_lqr.simulate_state_feedback(model, zeros(1, size(model.A, 1)), cfg.lqr_test);
+figure('Name', 'Task 4(c) pulse response');
+show = [10 100 1000 10000];
+subplot(2,1,1); plot(ol.t, ol.y, 'k', 'LineWidth', 1.2); hold on;
+subplot(2,1,2); plot(ol.t, ol.u, 'k', 'LineWidth', 1.2); hold on;
+lg = {'open loop (K = 0)'};
+for rho = show
+    K = task4_lqr.design_lqr(model, rho);
+    r = task4_lqr.simulate_state_feedback(model, K, cfg.lqr_test);
+    subplot(2,1,1); plot(r.t, r.y, 'LineWidth', 1.0);
+    subplot(2,1,2); plot(r.t, r.u, 'LineWidth', 1.0);
+    lg{end+1} = sprintf('\\rho = %g', rho);
+end
+subplot(2,1,1); grid on; ylabel('y [mV]'); legend(lg, 'Location', 'northeast');
+title(sprintf('Test disturbance pulse %g mA, %.1f-%.1f s', cfg.lqr_test.amplitude, cfg.lqr_test.onset, cfg.lqr_test.offset));
+subplot(2,1,2); grid on; ylabel('u [mA]'); xlabel('t [s]');
+print(gcf, fullfile(fig_dir, 'task4c_pulse_response.png'), '-dpng', '-r150');

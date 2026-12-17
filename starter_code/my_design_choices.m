@@ -45,10 +45,14 @@ d.candidates = struct( ...
 d.selected_order = 6;
 
 % === TODO [Task 4(a)] ===
-d.rho_grid = [];
+% 1 <= rho <= 1e4 범위를 로그 간격 9개로 나눔 (decade당 2개).
+d.rho_grid = logspace(0, 4, 9);
 
 % === TODO [Task 4(d)] ===
-d.rho = NaN;
+% 시험 외란 펄스에서 E_y 비 <= 0.45를 만족하는 가장 작은 grid 값 (E_y 비 0.404).
+% rho를 더 키우면 E_y 비는 줄지만 자극 에너지와 peak |u|가 커져, 큰 발작에서
+% 40 mA 포화 비율(<= 5%)을 지키기 어려워짐. 필요 이상의 자극을 쓰지 않는 쪽을 택함.
+d.rho = 1000;
 
 % === TODO [Task 5(c)] ===
 d.observer_factor = NaN;
