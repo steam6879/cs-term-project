@@ -221,6 +221,7 @@ if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 
 % Task 2(a): 측정 FRF Bode plot
 figure('Name', 'Task 2(a) measured FRF');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 subplot(2,1,1); semilogx(frf.w_rad_s, 20*log10(frf.mag_ratio), 'ko-', 'MarkerFaceColor', 'k');
 grid on; ylabel('Magnitude [dB]'); title('Measured frequency response (id\_frf.mat)');
 subplot(2,1,2); semilogx(frf.w_rad_s, frf.phase_deg, 'ko-', 'MarkerFaceColor', 'k');
@@ -231,6 +232,7 @@ print(gcf, fullfile(fig_dir, 'task2a_bode_measured.png'), '-dpng', '-r150');
 w_fine = logspace(log10(2), log10(1000), 400).';
 styles = {'b--', 'g-.', 'r-'};
 figure('Name', 'Task 2(c) candidate comparison');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 for k = 1:numel(Gs)
     Hk = squeeze(freqresp(Gs{k}, w_fine));
     ek = task2_identification.evaluate_frf(Gs{k}, frf);
@@ -247,6 +249,7 @@ print(gcf, fullfile(fig_dir, 'task2c_bode_candidates.png'), '-dpng', '-r150');
 % Task 2(d): validation_time 기록과 선택 모델의 lsim 예측
 fv = task2_identification.validate_time(G_sel, rec_val);
 figure('Name', 'Task 2(d) time-domain validation');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 subplot(2,1,1); plot(rec_val.t, rec_val.u, 'k'); grid on; ylabel('u [mA]');
 title(sprintf('Validation (%d-state model): fit = %.2f %%', choices.selected_order, fv.fit_percent));
 subplot(2,1,2); plot(rec_val.t, rec_val.y, 'Color', [0.6 0.6 0.6]); hold on;
@@ -264,6 +267,7 @@ if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 
 % Task 3(b): 개루프 극점·영점 지도 (전체 + 원점 부근 확대)
 figure('Name', 'Task 3(b) pole-zero map');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 for k = 1:2
     subplot(1,2,k);
     plot(real(modes.poles), imag(modes.poles), 'bx', 'MarkerSize', 10, 'LineWidth', 1.5); hold on;
@@ -285,6 +289,7 @@ print(gcf, fullfile(fig_dir, 'task3b_pzmap.png'), '-dpng', '-r150');
 c = choices.candidates(arrayfun(@(x) numel(x.poles), choices.candidates) == choices.selected_order);
 S = task3_structure.sweep_cancellation(c(1), cfg.cancellation_gaps);
 figure('Name', 'Task 3(d) near pole-zero cancellation');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 subplot(2,2,1); loglog(S.gap, S.K_norm, 'bo-', S.gap, S.K_norm_T, 'rs--'); grid on;
 set(gca, 'XDir', 'reverse'); ylabel('||K||'); title('State-feedback gain'); legend('modal (A,B,C)', 'transpose (A'',C'',B'')');
 subplot(2,2,2); loglog(S.gap, S.L_norm, 'bo-', S.gap, S.L_norm_T, 'rs--'); grid on;
@@ -322,6 +327,7 @@ for k = 1:numel(choices.rho_grid)
     [~, pc_grid(:, k)] = task4_lqr.design_lqr(model, choices.rho_grid(k));
 end
 figure('Name', 'Task 4(b) closed-loop poles vs rho');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 for sp = 1:2
     subplot(1, 2, sp);
     plot(real(srl(:)), imag(srl(:)), '.', 'Color', [0.75 0.75 0.75], 'MarkerSize', 3); hold on;
@@ -345,6 +351,7 @@ print(gcf, fullfile(fig_dir, 'task4b_srl_poles.png'), '-dpng', '-r150');
 % Task 4(c): rho별 트레이드오프와 시험 외란 응답
 S = task4_lqr.sweep_rho(model, choices.rho_grid, cfg.lqr_test, cfg.u_max);
 figure('Name', 'Task 4(c) trade-off');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 subplot(1,2,1);
 semilogx(S.rho, S.E_y_ratio, 'bo-', 'LineWidth', 1.2); hold on;
 semilogx(S.rho([1 end]), cfg.target_energy_ratio * [1 1], 'k--');
@@ -358,6 +365,7 @@ print(gcf, fullfile(fig_dir, 'task4c_tradeoff.png'), '-dpng', '-r150');
 
 ol = task4_lqr.simulate_state_feedback(model, zeros(1, size(model.A, 1)), cfg.lqr_test);
 figure('Name', 'Task 4(c) pulse response');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 show = [10 100 1000 10000];
 subplot(2,1,1); plot(ol.t, ol.y, 'k', 'LineWidth', 1.2); hold on;
 subplot(2,1,2); plot(ol.t, ol.u, 'k', 'LineWidth', 1.2); hold on;
@@ -386,6 +394,7 @@ cols = {'b', 'g', 'r'};
 
 % Task 5(a): 제어기 극점과 배수별 추정기 목표 극점
 figure('Name', 'Task 5(a) observer target poles');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 plot(real(pc), imag(pc), 'kx', 'MarkerSize', 10, 'LineWidth', 1.5); hold on;
 lg = {'controller poles'};
 for k = 1:numel(factors)
@@ -400,6 +409,7 @@ print(gcf, fullfile(fig_dir, 'task5a_observer_poles.png'), '-dpng', '-r150');
 
 % Task 5(c): 배수별 초기 오차 수렴, 잡음 포함 오차, 잡음성 자극 성분
 figure('Name', 'Task 5(c) estimation error');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 lg = {};
 for k = 1:numel(factors)
     pe = task5_estimator.scale_observer_poles(pc, factors(k));
@@ -432,6 +442,7 @@ if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 % Task 6(a): 결합 시스템 극점과 제어기·추정기 극점의 합집합
 aug = task6_closed_loop.build_augmented_matrix(model, K, L);
 figure('Name', 'Task 6(a) augmented poles');
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 plot(real(aug.poles), imag(aug.poles), 'ko', 'MarkerSize', 10, 'LineWidth', 1.2); hold on;
 plot(real(eig(model.A - model.B*K)), imag(eig(model.A - model.B*K)), 'bx', 'MarkerSize', 9, 'LineWidth', 1.5);
 plot(real(eig(model.A - L*model.C)), imag(eig(model.A - L*model.C)), 'r+', 'MarkerSize', 9, 'LineWidth', 1.5);
@@ -442,6 +453,7 @@ print(gcf, fullfile(fig_dir, 'task6a_augmented_poles.png'), '-dpng', '-r150');
 
 % Task 6(b): 네 가지 상황 (개루프 K = 0과 비교), 요구사항 지표 출력
 figure('Name', 'Task 6(b) closed-loop scenarios', 'Position', [100 100 1100 800]);
+try, theme(gcf, 'light'); catch, end   % 다크 모드에서도 흰 배경으로 저장 (R2025a+)
 scs = cfg.closed_loop.scenarios;
 for k = 1:numel(scs)
     sc = scs(k);
