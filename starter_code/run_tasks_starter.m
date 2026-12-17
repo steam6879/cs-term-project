@@ -281,7 +281,7 @@ for k = 1:2
         xlim([-60 5]); ylim([-30 30]);
         title(sprintf('Zoom: nearest pair, gap = %.3f', modes.min_gap));
     end
-    plot([0 0], ylim, 'k-');
+    plot([0 0], ylim, 'k-', 'HandleVisibility', 'off');   % 허수축 (범례 제외)
 end
 print(gcf, fullfile(fig_dir, 'task3b_pzmap.png'), '-dpng', '-r150');
 
